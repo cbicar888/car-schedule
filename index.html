@@ -211,9 +211,10 @@
   .tag.deliver { background: var(--deliver-bg); color: var(--deliver-fg); }
   .tag.return { background: var(--return-bg); color: var(--return-fg); }
   .task-main { flex: 1; min-width: 0; }
-  .task-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .task-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
   .task-time { flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .task-cust { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+  /* 名字完整顯示：旁邊放得下就同一行，放不下整段換到時間下方，必要時自動折行，不截斷 */
+  .task-cust { font-size: 13px; color: var(--text-2); min-width: 0; flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
   .task-sub { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
   .task-loc { font-size: 19px; font-weight: 700; }
   .task-plate { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
@@ -816,7 +817,7 @@
       '<span class="tag ' + (isDeliver ? 'deliver' : 'return') + '">' + esc(t.type) + '</span>' +
       '<div class="task-main">' +
         '<div class="task-top"><span class="task-time">' + esc(t.time) + '</span>' +
-                   (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + visitBadgeHTML(e) + '</div>' +
+                   (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + '</div>' +
 
         '<div class="task-sub"><span class="task-loc">' + esc(t.loc) + '</span><span class="task-plate">' + esc(str(e.plate)) + '</span></div>' +
       '</div>' +
