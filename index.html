@@ -16,7 +16,7 @@
 <style>
   :root {
     --bg: #f2f2f7;
-    --card: rgba(255, 255, 255, 0.88);
+    --card: rgba(255, 255, 255, 0.85);
     --text: #1c1c1e;
     --text-2: #6e6e73;
     --text-3: #aeaeb2;
@@ -33,7 +33,7 @@
     --return-fg: #c77700;
     --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
     --bar-bg: rgba(242, 242, 247, 0.78);
-    --card-glass: rgba(255, 255, 255, 0.88);
+    --card-glass: rgba(255, 255, 255, 0.85);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -73,22 +73,19 @@
   .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
 
   /* Brand watermark */
-  .watermark {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .watermark img {
-    width: 280px;
-    max-width: 65vw;
+  .watermark-img {
+    width: 300px;
+    max-width: 75vw;
     object-fit: contain;
-    opacity: 0.10;
+    opacity: 0.14;
+    mix-blend-mode: multiply;
     -webkit-user-select: none;
     user-select: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    .watermark-img {
+      mix-blend-mode: screen;
+    }
   }
 
   /* Top bar */
@@ -154,11 +151,11 @@
 
   /* Cards */
   .card {
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.85);
     border-radius: 18px;
     box-shadow: var(--shadow);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     margin-top: 14px;
     overflow: hidden;
   }
@@ -485,7 +482,7 @@
 </head>
 <body>
 
-<div style="position:fixed;inset:0;pointer-events:none;z-index:0;display:flex;align-items:center;justify-content:center;"><img src="logo.jpg" style="width:280px;max-width:65vw;object-fit:contain;opacity:0.10;" alt="logo" onerror="this.style.display='none'"></div>
+<div style="position:fixed;inset:0;pointer-events:none;z-index:0;display:flex;align-items:center;justify-content:center;"><img class="watermark-img" src="watermark.png" alt="watermark" onerror="this.style.display='none'"></div>
 
 <header class="topbar">
   <div class="topbar-inner">
@@ -588,7 +585,6 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function str(v) { return v == null ? '' : String(v).trim(); }
-  // 姓名顯示：英文駕駛名（guestName）＋日曆標題中文名（customer），兩者不同時並列
   function nameDisplay(e) {
     var g = str(e.guestName), c = str(e.customer);
     if (c && c !== g) return g ? g + '（' + c + '）' : c;
@@ -611,8 +607,8 @@
   function timeKey(t) { return String(t || '').replace(/[^\d]/g, ''); }
 
   /* ---------- 指派（雲端同步） ---------- */
-  var pending = {};   // 正在背景寫入的 key → 次數
-  var failed = {};    // 寫入失敗、待重試的 key → 員工陣列
+  var pending = {};
+  var failed = {};
   var syncCount = 0;
   var syncHideTimer = null;
   var syncBadge = document.getElementById('syncBadge');
@@ -641,7 +637,6 @@
     delete failed[key];
     showSync('busy', '同步中...');
 
-    // 不設定自訂 Content-Type，以純文字發送，避免 Google Apps Script 跨域阻擋
     fetch(API_URL, { method: 'POST', body: JSON.stringify({ key: key, staff: arr }) })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -935,7 +930,6 @@
         if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
         state.events = data.events;
 
-        // 以雲端 assignments 為準；僅保留尚在寫入或寫入失敗的本機變更
         var cloud = (data.assignments && typeof data.assignments === 'object') ? data.assignments : {};
         var merged = {};
         Object.keys(cloud).forEach(function (k) { merged[k] = normStaff(cloud[k]); });
@@ -1164,7 +1158,6 @@
 
   refreshBtn.addEventListener('click', function () {
     load();
-    // 全庫歷史快取一併失效；搜尋中則立即重新載入
     if (state.allEvents || state.query.trim()) {
       state.allEvents = null;
       if (state.query.trim()) loadAll();
@@ -1232,7 +1225,6 @@
     loadAll();
   }
 
-  // 取手機後 9 碼（消除 +886 / 0 開頭的國碼差異）
   function phoneKey(p) {
     var d = String(p == null ? '' : p).replace(/\D/g, '');
     return d.length >= 9 ? d.slice(-9) : '';
@@ -1246,10 +1238,8 @@
     }
   }
 
-  // 回傳 [{ e: 訂單, rel: 是否為「同號碼關聯」補入的紀錄 }]
   function searchEvents(q) {
     var ql = q.toLowerCase();
-    // 以空白、斜線、橫槓拆成多個關鍵字，全部命中即符合（不限順序）
     var tokens = ql.split(/[\s\/\-]+/).filter(Boolean);
     if (!tokens.length) return [];
     var qc = ql.replace(/[\s\-\/]/g, '');
@@ -1263,7 +1253,6 @@
     var seen = new Set(direct);
     var items = direct.map(function (e) { return { e: e, rel: false }; });
 
-    // 熟客串聯：相同手機後 9 碼的其他訂單一併納入
     var keys = {};
     direct.forEach(function (e) { var k = phoneKey(e.phone); if (k) keys[k] = true; });
     var pmap = state.phoneMap || {};
