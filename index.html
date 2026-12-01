@@ -602,12 +602,31 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function str(v) { return v == null ? '' : String(v).trim(); }
+  // 姓名斷詞（不分大小寫、忽略標點與順序），用來判斷兩段文字是不是同一個名字的不同拼法
+  function nameTokens(s) {
+    return String(s || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+  function isDupName(inner, outer) {
+    var it = nameTokens(inner), ot = nameTokens(outer);
+    return it.length > 0 && it.every(function (t) { return ot.indexOf(t) !== -1; });
+  }
+  // 清理姓名：括號內若只是括號外英文名的重複／調換順序拼法，就拿掉
+  // 例：NG SAY WENG（SAY WENG NG） → NG SAY WENG；王小明、PING YANG/CHEN（陳平揚）維持原樣
+  function formatGuestName(rawName) {
+    var s = str(rawName);
+    if (!s) return '';
+    var out = s.replace(/\s*[（(]([^）)]*)[）)]/g, function (m, inner, offset, whole) {
+      var outer = whole.replace(m, '');
+      return isDupName(inner, outer) ? '' : m;
+    });
+    return out.replace(/\s+/g, ' ').trim();
+  }
   function nameDisplay(e) {
-    var g = str(e.guestName), c = str(e.customer);
-    if (c && c !== g) return g ? g + '（' + c + '）' : c;
+    var g = formatGuestName(e.guestName), c = formatGuestName(e.customer);
+    if (c && !isDupName(c, g) && !isDupName(g, c)) return g ? g + '（' + c + '）' : c;
     return g || c;
   }
-    function rowName(e) { return str(e.guestName) || str(e.customer); }
+  function rowName(e) { return formatGuestName(e.guestName) || formatGuestName(e.customer); }
   function visitBadgeHTML(e) {
     var cnt = Number(e && e.visitCount);
     if (cnt >= 2) {
