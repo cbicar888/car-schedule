@@ -225,6 +225,22 @@
   }
   .assign-btn:active { transform: scale(.94); }
   .assign-btn.has { background: var(--deliver-bg); color: var(--deliver-fg); }
+  function infoGridHTML(x) {
+    var name = nameDisplay(x), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
+    if (!name && !nat && !oid && !ins && x.visitCount == null) return '';
+    var dash = '<span class="info-value dim">—</span>';
+    var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
+    var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
+    var nameCellHTML = name
+      ? '<div class="name-wrap"><span class="info-value">' + esc(name) + '</span>' + visitBadgeHTML(x) + '</div>'
+      : '<div class="name-wrap">' + dash + visitBadgeHTML(x) + '</div>';
+    return '<div class="info-grid">' +
+      '<div class="info-cell"><div class="info-label">姓名</div>' + nameCellHTML + '</div>' +
+      '<div class="info-cell"><div class="info-label">國籍</div>' + natHTML + '</div>' +
+      '<div class="info-cell"><div class="info-label">訂單編號</div>' + (oid ? '<div class="info-value mono">' + esc(oid) + '</div>' : dash) + '</div>' +
+      '<div class="info-cell"><div class="info-label">平台保險</div>' + insHTML + '</div>' +
+    '</div>';
+  }
 
   .empty { text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
 
@@ -789,7 +805,8 @@
       '<span class="tag ' + (isDeliver ? 'deliver' : 'return') + '">' + esc(t.type) + '</span>' +
       '<div class="task-main">' +
         '<div class="task-top"><span class="task-time">' + esc(t.time) + '</span>' +
-          (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + '</div>' +
+                   (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + visitBadgeHTML(e) + '</div>' +
+
         '<div class="task-sub"><span class="task-loc">' + esc(t.loc) + '</span><span class="task-plate">' + esc(str(e.plate)) + '</span></div>' +
       '</div>' +
       '<button class="assign-btn' + (names.length ? ' has' : '') + '" type="button" data-key="' + esc(key) + '" data-title="' + esc(title) + '">' +
