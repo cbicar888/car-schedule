@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="車輛調度">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<title>車輛調度看板</title>
+<style>
+  :root {
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text-2: #6e6e73;
+    --text-3: #aeaeb2;
+    --line: rgba(60, 60, 67, 0.12);
+    --seg-bg: rgba(118, 118, 128, 0.12);
+    --seg-thumb: #ffffff;
+    --blue: #007aff;
+    --green: #34c759;
+    --orange: #ff9500;
+    --red: #ff3b30;
+    --deliver-bg: rgba(0, 122, 255, 0.12);
+    --deliver-fg: #0066d6;
+    --return-bg: rgba(255, 149, 0, 0.15);
+    --return-fg: #c77700;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+    --bar-bg: rgba(242, 242, 247, 0.78);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f5f5f7;
+      --text-2: #98989f;
+      --text-3: #636366;
+      --line: rgba(84, 84, 88, 0.55);
+      --seg-bg: rgba(118, 118, 128, 0.24);
+      --seg-thumb: #636366;
+      --blue: #0a84ff;
+      --red: #ff453a;
+      --deliver-bg: rgba(10, 132, 255, 0.2);
+      --deliver-fg: #64b0ff;
+      --return-bg: rgba(255, 159, 10, 0.2);
+      --return-fg: #ffb340;
+      --shadow: none;
+      --bar-bg: rgba(0, 0, 0, 0.72);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    overscroll-behavior-y: none;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    padding-top: env(safe-area-inset-top);
+  }
+  .topbar-inner { max-width: 520px; margin: 0 auto; padding: 10px 16px 12px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--seg-bg); color: var(--blue);
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .icon-btn:active { transform: scale(.9); opacity: .7; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn.spinning svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Segmented control */
+  .segmented {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--seg-bg); border-radius: 10px; padding: 2px; margin-top: 10px;
+  }
+  .seg-thumb {
+    position: absolute; top: 2px; bottom: 2px; left: 2px;
+    width: calc((100% - 4px) / 3);
+    background: var(--seg-thumb); border-radius: 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.06);
+    transition: transform .28s cubic-bezier(.3, .9, .3, 1);
+  }
+  .seg-btn {
+    position: relative; z-index: 1; height: 34px;
+    font-size: 15px; font-weight: 500; color: var(--text);
+    border-radius: 8px; transition: font-weight .1s;
+  }
+  .seg-btn[aria-selected="true"] { font-weight: 600; }
+
+  /* Bottom tab bar */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-top: 0.5px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; }
+  .tab-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 0 7px; color: var(--text-3); transition: color .2s ease, transform .15s ease;
+  }
+  .tab-btn:active { transform: scale(.94); }
+  .tab-btn .tab-ico { font-size: 22px; line-height: 1.1; filter: grayscale(1); opacity: .6; transition: filter .2s ease, opacity .2s ease; }
+  .tab-btn .tab-lbl { font-size: 11px; font-weight: 600; }
+  .tab-btn[aria-selected="true"] { color: var(--blue); }
+  .tab-btn[aria-selected="true"] .tab-ico { filter: none; opacity: 1; }
+
+  /* Cards */
+  .card {
+    background: var(--card); border-radius: 18px; box-shadow: var(--shadow);
+    margin-top: 14px; overflow: hidden;
+  }
+  .card-pad { padding: 18px; }
+
+  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .header-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
+  .header-date { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .copy-btn {
+    flex-shrink: 0; background: var(--blue); color: #fff;
+    font-size: 15px; font-weight: 600; padding: 12px 18px; border-radius: 14px;
+    display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 12px rgba(0,122,255,.3);
+    transition: transform .15s ease, background .2s ease;
+  }
+  .copy-btn:active { transform: scale(.95); }
+  .copy-btn.done { background: var(--green); box-shadow: 0 4px 12px rgba(52,199,89,.3); }
+  .copy-btn svg { width: 17px; height: 17px; }
+
+  .section-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 600; color: var(--text-2);
+    letter-spacing: .02em; padding: 22px 6px 0;
+  }
+  .section-title .count { font-weight: 500; color: var(--text-3); }
+
+  /* Task list */
+  .item { position: relative; }
+  .item + .item::before {
+    content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line);
+  }
+  .task { display: flex; align-items: center; gap: 10px; padding: 16px 14px 16px 18px; }
+  .row { cursor: pointer; transition: background .15s ease; outline: none; }
+  .row:active { background: var(--seg-bg); }
+  .row:focus-visible { background: var(--seg-bg); }
+  .row-chev {
+    flex-shrink: 0; width: 18px; height: 18px; color: var(--text-3);
+    transition: transform .3s cubic-bezier(.3,.9,.3,1), color .2s ease;
+  }
+  .row[aria-expanded="true"] .row-chev { transform: rotate(180deg); color: var(--blue); }
+  .tag {
+    flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 5px 8px; border-radius: 8px; min-width: 48px; text-align: center;
+  }
+  .tag.deliver { background: var(--deliver-bg); color: var(--deliver-fg); }
+  .tag.return { background: var(--return-bg); color: var(--return-fg); }
+  .task-main { flex: 1; min-width: 0; }
+  .task-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .task-time { flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .task-cust { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .task-sub { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
+  .task-loc { font-size: 19px; font-weight: 700; }
+  .task-plate { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .assign-btn {
+    flex-shrink: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 13px; font-weight: 700; padding: 7px 11px; border-radius: 100px;
+    background: var(--seg-bg); color: var(--blue);
+    transition: transform .15s ease, background .2s ease;
+  }
+  .assign-btn:active { transform: scale(.94); }
+  .assign-btn.has { background: var(--deliver-bg); color: var(--deliver-fg); }
+
+  .empty { text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
+
+  /* Detail (expandable) */
+  .detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
+  .detail.open { grid-template-rows: 1fr; }
+  .detail-inner { overflow: hidden; min-height: 0; }
+  .detail-card { padding: 2px 18px 18px; }
+  .call-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--green); color: #fff; text-decoration: none;
+    font-size: 17px; font-weight: 700; padding: 14px 16px; border-radius: 14px;
+    margin-bottom: 12px; box-shadow: 0 4px 12px rgba(52,199,89,.28);
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .call-btn:active { transform: scale(.97); opacity: .85; }
+  .desc {
+    background: var(--bg); border-radius: 12px; padding: 14px;
+    font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    -webkit-user-select: text; user-select: text;
+  }
+  .desc.none { color: var(--text-3); text-align: center; }
+
+  /* Info grid (2x2) */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .info-cell { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .info-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+  .info-value {
+    font-size: 15px; font-weight: 700; line-height: 1.35; word-break: break-word;
+    -webkit-user-select: text; user-select: text;
+  }
+  .info-value.mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .info-value.dim { color: var(--text-3); font-weight: 500; }
+  .nat-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 14px; font-weight: 800; letter-spacing: .04em;
+    padding: 3px 10px; border-radius: 100px;
+    background: var(--deliver-bg); color: var(--deliver-fg);
+  }
+  .pill {
+    display: inline-block; font-size: 13px; font-weight: 700; line-height: 1.3;
+    padding: 4px 10px; border-radius: 100px; background: var(--seg-bg); color: var(--text-2);
+  }
+  .pill.ok { background: rgba(52,199,89,.16); color: #1e9a43; }
+  .pill.bad { background: rgba(255,59,48,.14); color: #d4251b; }
+  .pill.warn { background: rgba(255,204,0,.22); color: #9a7400; }
+
+  /* Flight cards */
+  .flight-card {
+    display: flex; align-items: center; gap: 10px;
+    border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .flight-card.arr { background: rgba(88,86,214,.13); color: #4a48c8; }
+  .flight-card.dep { background: rgba(175,82,222,.13); color: #9338c4; }
+  .flight-body { flex: 1; min-width: 0; }
+  .flight-title { font-size: 12px; font-weight: 700; opacity: .85; margin-bottom: 3px; }
+  .flight-text {
+    font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+    -webkit-user-select: text; user-select: text;
+  }
+  .flight-link {
+    flex-shrink: 0; font-size: 13px; font-weight: 700; text-decoration: none; color: inherit;
+    background: var(--card); padding: 7px 11px; border-radius: 100px; white-space: nowrap;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .flight-link:active { transform: scale(.94); opacity: .75; }
+
+  @media (prefers-color-scheme: dark) {
+    .pill.ok { background: rgba(48,209,88,.2); color: #4cd964; }
+    .pill.bad { background: rgba(255,69,58,.2); color: #ff6961; }
+    .pill.warn { background: rgba(255,214,10,.2); color: #ffd60a; }
+    .flight-card.arr { background: rgba(94,92,230,.22); color: #9d9bff; }
+    .flight-card.dep { background: rgba(191,90,242,.22); color: #d9a0ff; }
+  }
+
+  /* Wash */
+  .wash-head { font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .wash-head svg { width: 20px; height: 20px; color: var(--blue); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-size: 17px; font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums;
+    padding: 8px 14px; border-radius: 12px; background: var(--seg-bg);
+  }
+  .wash-empty { color: var(--text-2); font-size: 15px; }
+
+  /* Accordion */
+  .acc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px; text-align: left; }
+  .acc-title { font-size: 17px; font-weight: 700; }
+  .chev { width: 20px; height: 20px; color: var(--text-3); transition: transform .3s cubic-bezier(.3,.9,.3,1); }
+  .acc-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
+  .acc-body.open { grid-template-rows: 1fr; }
+  .acc-inner { overflow: hidden; min-height: 0; }
+  .rent { position: relative; }
+  .rent::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line); }
+  .rent-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+  .rent-info { flex: 1; min-width: 0; }
+  .rent-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .rent-row { display: flex; gap: 10px; font-size: 15px; padding: 3px 0; align-items: baseline; }
+  .rent-row .k { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .rent-row .k.out { background: var(--deliver-bg); color: var(--deliver-fg); }
+  .rent-row .k.in { background: var(--return-bg); color: var(--return-fg); }
+  .rent-row .v { color: var(--text); }
+
+  /* Calendar */
+  .cal { padding: 14px 10px 12px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px; }
+  .cal-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .cal-actions { display: flex; align-items: center; gap: 6px; }
+  .cal-today { font-size: 14px; font-weight: 600; color: var(--blue); padding: 8px 12px; border-radius: 100px; background: var(--seg-bg); }
+  .cal-nav { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: var(--seg-bg); }
+  .cal-nav svg { width: 18px; height: 18px; }
+  .cal-today:active, .cal-nav:active { opacity: .6; }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-week span { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 0; }
+  .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 52px; padding-top: 3px; gap: 2px; }
+  .day.empty { pointer-events: none; }
+  .day .num {
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; transition: background .2s ease, color .2s ease;
+  }
+  .day.today .num { color: var(--red); font-weight: 700; }
+  .day.sel .num { background: var(--text); color: var(--card); font-weight: 700; }
+  .day.today.sel .num { background: var(--red); color: #fff; }
+  .dots { display: flex; gap: 3px; height: 6px; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+  .dot.b { background: var(--blue); }
+  .dot.o { background: var(--orange); }
+  .cal-legend { display: flex; justify-content: center; gap: 16px; padding-top: 8px; font-size: 12px; color: var(--text-2); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Loading / error */
+  .loading { display: grid; place-items: center; padding: 60px 0; gap: 14px; color: var(--text-2); font-size: 15px; }
+  .spinner {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 3px solid var(--seg-bg); border-top-color: var(--blue);
+    animation: spin .8s linear infinite;
+  }
+  .error { text-align: center; padding: 40px 20px; }
+  .error p { color: var(--text-2); margin: 0 0 16px; font-size: 15px; }
+  .retry { background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
+
+  .fade-in { animation: fade .35s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    background: rgba(40,40,42,.92); color: #fff; font-size: 15px; font-weight: 600;
+    padding: 12px 22px; border-radius: 100px; z-index: 80;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Assign sheet */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.4);
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    max-width: 520px; margin: 0 auto;
+    background: var(--card); border-radius: 22px 22px 0 0;
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .35s cubic-bezier(.3,.9,.3,1);
+    box-shadow: 0 -8px 32px rgba(0,0,0,.18);
+  }
+  .sheet.show { transform: translateY(0); }
+  .sheet-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 0 auto 12px; }
+  .sheet-title { font-size: 18px; font-weight: 700; text-align: center; }
+  .sheet-sub { font-size: 14px; color: var(--text-2); text-align: center; margin: 4px 0 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    font-size: 16px; font-weight: 600; padding: 10px 16px; border-radius: 100px;
+    background: var(--seg-bg); transition: transform .12s ease, background .2s ease, color .2s ease;
+  }
+  .chip:active { transform: scale(.94); }
+  .chip.on { background: var(--blue); color: #fff; }
+  .custom-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .custom-row input {
+    flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; background: var(--bg);
+    padding: 0 14px; font-size: 16px; color: var(--text); outline: none; font-family: inherit;
+  }
+  .custom-row input::placeholder { color: var(--text-3); }
+  .custom-add { height: 44px; padding: 0 18px; border-radius: 12px; background: var(--seg-bg); color: var(--blue); font-weight: 700; font-size: 15px; }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .sheet-actions button { height: 50px; border-radius: 14px; font-size: 17px; font-weight: 700; transition: transform .15s ease; }
+  .sheet-actions button:active { transform: scale(.97); }
+  .sheet-clear { background: var(--seg-bg); color: var(--red); }
+  .sheet-done { background: var(--blue); color: #fff; }
+
+  /* Sync badge */
+  .sync-badge {
+    position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%;
+    transform: translate(-50%, -16px); opacity: 0; pointer-events: none; z-index: 90;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(40,40,42,.92); color: #fff; font-size: 14px; font-weight: 600;
+    padding: 8px 16px; border-radius: 100px; white-space: nowrap;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: opacity .25s ease, transform .25s ease, background .2s ease;
+  }
+  .sync-badge.show { opacity: 1; transform: translate(-50%, 0); }
+  .sync-badge.ok { background: var(--green); }
+  .sync-badge.err { background: var(--red); pointer-events: auto; cursor: pointer; }
+  .sync-badge.busy::before {
+    content: ""; width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    animation: spin .8s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="title-row">
+      <h1>車輛調度看板</h1>
+      <button class="icon-btn" id="refreshBtn" type="button" aria-label="重新整理">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+    <div class="segmented" id="segWrap" role="tablist" aria-label="日期切換">
+      <div class="seg-thumb" id="segThumb"></div>
+      <button class="seg-btn" type="button" role="tab" data-offset="0" aria-selected="false">今天</button>
+      <button class="seg-btn" type="button" role="tab" data-offset="1" aria-selected="true">明天</button>
+      <button class="seg-btn" type="button" role="tab" data-offset="2" aria-selected="false">後天</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<nav class="tabbar" aria-label="主要分頁">
+  <div class="tabbar-inner" role="tablist">
+    <button class="tab-btn" type="button" role="tab" data-tab="daily" aria-selected="true">
+      <span class="tab-ico">📋</span><span class="tab-lbl">每日調度</span>
+    </button>
+    <button class="tab-btn" type="button" role="tab" data-tab="cal" aria-selected="false">
+      <span class="tab-ico">📅</span><span class="tab-lbl">月曆總覽</span>
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="sync-badge" id="syncBadge" role="status" aria-live="polite"></div>
+
+<!-- 員工指派選單 -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="指派人員">
+  <div class="sheet-grab"></div>
+  <div class="sheet-title">指派人員（可複選）</div>
+  <div class="sheet-sub" id="sheetSub"></div>
+  <div class="chips" id="sheetChips"></div>
+  <div class="custom-row">
+    <input id="customInput" type="text" placeholder="自訂姓名…" maxlength="20" enterkeyhint="done" autocomplete="off">
+    <button class="custom-add" id="customAdd" type="button">加入</button>
+  </div>
+  <div class="sheet-actions">
+    <button class="sheet-clear" id="sheetClear" type="button">清除全部</button>
+    <button class="sheet-done" id="sheetDone" type="button">完成</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwNxd1BkqOeH5FQOqA3biPO-Dg7O51-Df9LrjE5Xj4eHd9ZUf8hn2x1srfDAPEaw5xvAg/exec';
+  var STAFF = ['小陳', '小慈', '阿紘', '阿潤', '姵蓉', '校長', 'Mandy', 'Maggie'];
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+  var app = document.getElementById('app');
+  var refreshBtn = document.getElementById('refreshBtn');
+  var segWrap = document.getElementById('segWrap');
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+  var segThumb = document.getElementById('segThumb');
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+  var toastEl = document.getElementById('toast');
+
+  var now0 = new Date();
+  var state = {
+    tab: 'daily',
+    offset: 1,
+    events: null,
+    dotS: {}, dotE: {},
+    calYear: now0.getFullYear(),
+    calMonth: now0.getMonth(),
+    calSel: null,
+    currentT: null,
+    accOpen: false,
+    assignments: {},
+    lastLoad: 0
+  };
+  var reqId = 0;
+  var toastTimer = null;
+
+  /* ---------- 工具 ---------- */
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function str(v) { return v == null ? '' : String(v).trim(); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseYMD(s) {
+    var p = String(s).split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function addDays(s, n) { var d = parseYMD(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function todayYMD() { return ymd(new Date()); }
+  function mdLabel(s) { var p = String(s).split('-'); return Number(p[1]) + '/' + Number(p[2]); }
+  function headerFor(T) {
+    var d = parseYMD(T);
+    return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）當日行程';
+  }
+  function timeKey(t) { return String(t || '').replace(/[^\d]/g, ''); }
+
+  /* ---------- 指派（雲端同步） ---------- */
+  var pending = {};   // 正在背景寫入的 key → 次數
+  var failed = {};    // 寫入失敗、待重試的 key → 員工陣列
+  var syncCount = 0;
+  var syncHideTimer = null;
+  var syncBadge = document.getElementById('syncBadge');
+
+  function normStaff(v) {
+    var arr = [];
+    if (Array.isArray(v)) arr = v;
+    else if (typeof v === 'string') arr = v.split(/[、,，]/);
+    return arr.map(function (s) { return String(s).trim(); }).filter(Boolean);
+  }
+  function getAssign(key) { return normStaff(state.assignments[key]); }
+  function setAssign(key, arr) { state.assignments[key] = arr.slice(); }
+
+  function showSync(kind, text) {
+    clearTimeout(syncHideTimer);
+    syncBadge.className = 'sync-badge show ' + kind;
+    syncBadge.textContent = text;
+    if (kind === 'ok') {
+      syncHideTimer = setTimeout(function () { syncBadge.classList.remove('show'); }, 1600);
+    }
+  }
+
+  function postAssign(key, arr) {
+    pending[key] = (pending[key] || 0) + 1;
+    syncCount++;
+    delete failed[key];
+    showSync('busy', '同步中...');
+
+    // 不設定自訂 Content-Type，以純文字發送，避免 Google Apps Script 跨域阻擋
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ key: key, staff: arr }) })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      })
+      .catch(function () { failed[key] = arr; })
+      .then(function () {
+        pending[key]--;
+        if (!pending[key]) delete pending[key];
+        syncCount--;
+        if (syncCount === 0) {
+          if (Object.keys(failed).length) showSync('err', '同步失敗，點此重試');
+          else showSync('ok', '已同步 ✓');
+        }
+      });
+  }
+
+  syncBadge.addEventListener('click', function () {
+    if (!syncBadge.classList.contains('err')) return;
+    Object.keys(failed).forEach(function (k) { postAssign(k, failed[k]); });
+  });
+
+  function syncIfChanged() {
+    if (!sheetKey) return;
+    var cur = sheetSel.join('\u0001');
+    if (cur === sheetSynced) return;
+    sheetSynced = cur;
+    postAssign(sheetKey, sheetSel.slice());
+  }
+  function updateAssignBtns(key) {
+    var names = getAssign(key);
+    Array.prototype.forEach.call(document.querySelectorAll('.assign-btn'), function (b) {
+      if (b.dataset.key === key) {
+        b.textContent = names.length ? names.join('、') : '+ 指派';
+        b.classList.toggle('has', names.length > 0);
+      }
+    });
+  }
+
+  /* ---------- 日期分類計算 ---------- */
+  function computeDay(T) {
+    var evs = state.events || [];
+    var tasks = [];
+    evs.forEach(function (e) {
+      if (e.startYMD === T) tasks.push({ type: '交車', time: str(e.startTime), loc: str(e.pickupLoc), ev: e });
+      if (e.endYMD === T) tasks.push({ type: '還車', time: str(e.endTime), loc: str(e.returnLoc), ev: e });
+    });
+    tasks.sort(function (a, b) {
+      var x = timeKey(a.time), y = timeKey(b.time);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+
+    var next = addDays(T, 1), seen = {}, wash = [];
+    evs.forEach(function (e) {
+      var p = str(e.plate);
+      if (e.startYMD === next && p && !seen[p]) { seen[p] = 1; wash.push(p); }
+    });
+
+    var rent = evs.filter(function (e) { return e.startYMD < T && e.endYMD > T; })
+      .sort(function (a, b) { return (Number(a.endMs) || 0) - (Number(b.endMs) || 0); });
+
+    return { tasks: tasks, wash: wash, rent: rent };
+  }
+
+  function buildDots() {
+    state.dotS = {}; state.dotE = {};
+    (state.events || []).forEach(function (e) {
+      if (e.startYMD) state.dotS[e.startYMD] = true;
+      if (e.endYMD) state.dotE[e.endYMD] = true;
+    });
+  }
+
+  function buildCopyText(T) {
+    var d = computeDay(T);
+    var lines = [headerFor(T)];
+    d.tasks.forEach(function (t) {
+      var names = getAssign(t.ev.id + '_' + t.type);
+      lines.push(t.time + ' ' + t.loc + t.type + ' ' + str(t.ev.plate) + (names.length ? ' -' + names.join('、') : ''));
+    });
+    if (d.wash.length) lines.push('洗/ ' + d.wash.join(' '));
+    return lines.join('\n');
+  }
+
+  /* ---------- 詳細資訊卡 ---------- */
+  var CHEV = '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+  function flagEmoji(code) {
+    if (!/^[A-Za-z]{2}$/.test(code)) return '';
+    code = code.toUpperCase();
+    try {
+      return String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
+    } catch (e) { return ''; }
+  }
+  function insClass(s) {
+    if (s.indexOf('✅') !== -1) return 'ok';
+    if (s.indexOf('❌') !== -1) return 'bad';
+    if (s.indexOf('⚠') !== -1) return 'warn';
+    return '';
+  }
+
+  function infoGridHTML(x) {
+    var name = str(x.guestName), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
+    if (!name && !nat && !oid && !ins) return '';
+    var dash = '<span class="info-value dim">—</span>';
+    var natHTML = nat
+      ? '<span class="nat-badge">' + (flagEmoji(nat) ? '<span>' + flagEmoji(nat) + '</span>' : '') + esc(nat.toUpperCase()) + '</span>'
+      : dash;
+    var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
+    return '<div class="info-grid">' +
+      '<div class="info-cell"><div class="info-label">姓名</div>' + (name ? '<div class="info-value">' + esc(name) + '</div>' : dash) + '</div>' +
+      '<div class="info-cell"><div class="info-label">國籍</div>' + natHTML + '</div>' +
+      '<div class="info-cell"><div class="info-label">訂單編號</div>' + (oid ? '<div class="info-value mono">' + esc(oid) + '</div>' : dash) + '</div>' +
+      '<div class="info-cell"><div class="info-label">平台保險</div>' + insHTML + '</div>' +
+    '</div>';
+  }
+
+  function flightHTML(x, mode) {
+    var arr = str(x.arrFlight), dep = str(x.depFlight), code = str(x.flightCode);
+    var items = [];
+    if (mode === 'rent') {
+      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
+      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
+    } else if (mode === '交車') {
+      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
+    } else {
+      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
+    }
+    if (!items.length) return '';
+    return items.map(function (it, i) {
+      var link = (code && i === 0)
+        ? '<a class="flight-link" href="https://www.google.com/search?q=' + encodeURIComponent(code) +
+          '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">查即時動態 ↗</a>'
+        : '';
+      return '<div class="flight-card ' + it.cls + '">' +
+        '<div class="flight-body"><div class="flight-title">' + it.title + '</div>' +
+        '<div class="flight-text">' + esc(it.text) + '</div></div>' + link + '</div>';
+    }).join('');
+  }
+
+  function detailHTML(x, mode) {
+    var phone = str(x.phone);
+    var tel = phone.replace(/[^\d+]/g, '');
+    var desc = str(x.description);
+    return '<div class="detail"><div class="detail-inner"><div class="detail-card">' +
+      infoGridHTML(x) +
+      flightHTML(x, mode) +
+      (tel ? '<a class="call-btn" href="tel:' + esc(tel) + '">📞 撥打電話：' + esc(phone) + '</a>' : '') +
+      '<div class="desc' + (desc ? '' : ' none') + '">' + (desc ? esc(desc) : '無詳細備註') + '</div>' +
+    '</div></div></div>';
+  }
+
+  /* ---------- 列表項目 ---------- */
+  function taskHTML(t) {
+    var e = t.ev;
+    var isDeliver = t.type === '交車';
+    var key = e.id + '_' + t.type;
+    var names = getAssign(key);
+    var title = t.time + ' ' + t.loc + t.type + ' ' + str(e.plate);
+    return '<div class="item"><div class="task row" role="button" tabindex="0" aria-expanded="false">' +
+      '<span class="tag ' + (isDeliver ? 'deliver' : 'return') + '">' + esc(t.type) + '</span>' +
+      '<div class="task-main">' +
+        '<div class="task-top"><span class="task-time">' + esc(t.time) + '</span>' +
+          (str(e.guestName) ? '<span class="task-cust">' + esc(str(e.guestName)) + '</span>' : '') + '</div>' +
+        '<div class="task-sub"><span class="task-loc">' + esc(t.loc) + '</span><span class="task-plate">' + esc(str(e.plate)) + '</span></div>' +
+      '</div>' +
+      '<button class="assign-btn' + (names.length ? ' has' : '') + '" type="button" data-key="' + esc(key) + '" data-title="' + esc(title) + '">' +
+        (names.length ? esc(names.join('、')) : '+ 指派') + '</button>' +
+      CHEV +
+    '</div>' + detailHTML(e, t.type) + '</div>';
+  }
+
+  function rentHTML(r) {
+    return '<div class="rent">' +
+      '<div class="rent-head row" role="button" tabindex="0" aria-expanded="false">' +
+        '<div class="rent-info">' +
+          '<div class="rent-plate">' + esc(str(r.plate)) + '</div>' +
+          '<div class="rent-row"><span class="k out">取車</span><span class="v">' + esc(mdLabel(r.startYMD) + ' ' + str(r.startTime) + ' ' + str(r.pickupLoc) + '出') + '</span></div>' +
+          '<div class="rent-row"><span class="k in">還車</span><span class="v">' + esc(mdLabel(r.endYMD) + ' ' + str(r.endTime) + ' ' + str(r.returnLoc) + '還') + '</span></div>' +
+        '</div>' + CHEV +
+      '</div>' + detailHTML(r, 'rent') +
+    '</div>';
+  }
+
+  function dayViewHTML(T) {
+    state.currentT = T;
+    var d = computeDay(T);
+    var html = '';
+
+    html += '<section class="card card-pad header-card fade-in">' +
+      '<div><div class="header-label">調度日期</div><div class="header-date">' + esc(headerFor(T)) + '</div></div>' +
+      '<button class="copy-btn" id="copyBtn" type="button">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>' +
+        '<span id="copyLabel">複製清單</span></button>' +
+    '</section>';
+
+    html += '<div class="section-title"><span>交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>';
+    html += '<section class="card fade-in">' +
+      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
+
+    html += '<section class="card card-pad fade-in">' +
+      '<div class="wash-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z"/></svg>洗車清單</div>' +
+      (d.wash.length
+        ? '<div class="badges">' + d.wash.map(function (p) { return '<span class="badge">' + esc(p) + '</span>'; }).join('') + '</div>'
+        : '<div class="wash-empty">無需洗車</div>') +
+    '</section>';
+
+    html += '<section class="card fade-in">' +
+      '<button class="acc-btn" type="button" aria-expanded="' + state.accOpen + '">' +
+        '<span class="acc-title">租賃中車輛（共 ' + d.rent.length + ' 台）</span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
+      '</button>' +
+      '<div class="acc-body' + (state.accOpen ? ' open' : '') + '"><div class="acc-inner">' +
+        (d.rent.length ? d.rent.map(rentHTML).join('') : '<div class="empty">目前無租賃中車輛</div>') +
+      '</div></div>' +
+    '</section>';
+
+    return html;
+  }
+
+  /* ---------- 月曆 ---------- */
+  function calHTML() {
+    var y = state.calYear, m = state.calMonth, today = todayYMD();
+    var first = new Date(y, m, 1).getDay();
+    var n = new Date(y, m + 1, 0).getDate();
+    var h = '<div class="cal-head"><div class="cal-title">' + y + '年' + (m + 1) + '月</div>' +
+      '<div class="cal-actions">' +
+        '<button class="cal-today" type="button" data-act="today">今天</button>' +
+        '<button class="cal-nav" type="button" data-dir="-1" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+        '<button class="cal-nav" type="button" data-dir="1" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>' +
+      '</div></div>';
+    h += '<div class="cal-week">' + WEEK.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>';
+    h += '<div class="cal-grid">';
+    for (var i = 0; i < first; i++) h += '<span class="day empty"></span>';
+    for (var d = 1; d <= n; d++) {
+      var s = y + '-' + pad2(m + 1) + '-' + pad2(d);
+      var cls = 'day' + (s === today ? ' today' : '') + (s === state.calSel ? ' sel' : '');
+      h += '<button class="' + cls + '" type="button" data-ymd="' + s + '">' +
+        '<span class="num">' + d + '</span>' +
+        '<span class="dots">' + (state.dotS[s] ? '<i class="dot b"></i>' : '') + (state.dotE[s] ? '<i class="dot o"></i>' : '') + '</span>' +
+      '</button>';
+    }
+    h += '</div>';
+    h += '<div class="cal-legend"><span><i class="dot b"></i>交車</span><span><i class="dot o"></i>還車</span></div>';
+    return h;
+  }
+
+  function renderCal() {
+    var el = document.getElementById('cal');
+    if (el) el.innerHTML = calHTML();
+  }
+  function renderDayPane() {
+    var el = document.getElementById('dayPane');
+    if (el) el.innerHTML = dayViewHTML(state.calSel);
+  }
+
+  /* ---------- 主繪製 ---------- */
+  function renderLoading() {
+    app.innerHTML = '<div class="loading"><div class="spinner"></div><div>讀取中…</div></div>';
+  }
+  function renderError(msg) {
+    app.innerHTML = '<div class="card error fade-in"><p>' + esc(msg || '載入失敗，請稍後再試') +
+      '</p><button class="retry" type="button">重新載入</button></div>';
+  }
+
+  function render() {
+    if (!state.events) return;
+    if (state.tab === 'daily') {
+      var T = addDays(todayYMD(), state.offset);
+      app.innerHTML = dayViewHTML(T);
+    } else {
+      if (!state.calSel) state.calSel = todayYMD();
+      app.innerHTML = '<section class="card cal fade-in" id="cal">' + calHTML() + '</section><div id="dayPane">' + dayViewHTML(state.calSel) + '</div>';
+    }
+  }
+
+  function updateSegment() {
+    segBtns.forEach(function (b) { b.setAttribute('aria-selected', String(Number(b.dataset.offset) === state.offset)); });
+    segThumb.style.transform = 'translateX(' + (state.offset * 100) + '%)';
+  }
+  function updateTabs() {
+    tabBtns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)); });
+    segWrap.style.display = state.tab === 'daily' ? '' : 'none';
+  }
+
+  /* ---------- 載入資料 ---------- */
+  function load(silent) {
+    var myId = ++reqId;
+    refreshBtn.classList.add('spinning');
+    var quiet = silent && state.events;
+    if (!quiet) renderLoading();
+
+    fetch(API_URL)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (myId !== reqId) return;
+        if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
+        state.events = data.events;
+
+        // 以雲端 assignments 為準；僅保留尚在寫入或寫入失敗的本機變更
+        var cloud = (data.assignments && typeof data.assignments === 'object') ? data.assignments : {};
+        var merged = {};
+        Object.keys(cloud).forEach(function (k) { merged[k] = normStaff(cloud[k]); });
+        Object.keys(pending).forEach(function (k) { merged[k] = state.assignments[k] || []; });
+        Object.keys(failed).forEach(function (k) { merged[k] = failed[k]; });
+        state.assignments = merged;
+
+        state.lastLoad = Date.now();
+        buildDots();
+        render();
+      })
+      .catch(function (err) {
+        if (myId !== reqId) return;
+        if (quiet) showToast('更新失敗');
+        else renderError('載入失敗：' + (err && err.message ? err.message : '網路異常'));
+      })
+      .then(function () {
+        if (myId === reqId) refreshBtn.classList.remove('spinning');
+      });
+  }
+
+  /* ---------- 複製 ---------- */
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function onCopy(btn) {
+    if (!state.currentT) return;
+    var text = buildCopyText(state.currentT);
+    var label = btn.querySelector('#copyLabel');
+
+    function success() {
+      showToast('已複製！');
+      btn.classList.add('done');
+      if (label) label.textContent = '已複製！';
+      setTimeout(function () {
+        btn.classList.remove('done');
+        if (label) label.textContent = '複製清單';
+      }, 1800);
+    }
+    function fail() { showToast('複製失敗，請手動選取'); }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(success, function () { fallbackCopy(text) ? success() : fail(); });
+    } else {
+      fallbackCopy(text) ? success() : fail();
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------- 指派選單 ---------- */
+  var sheet = document.getElementById('sheet');
+  var sheetBackdrop = document.getElementById('sheetBackdrop');
+  var sheetChips = document.getElementById('sheetChips');
+  var sheetSub = document.getElementById('sheetSub');
+  var customInput = document.getElementById('customInput');
+  var sheetKey = null, sheetSel = [], sheetSynced = '';
+
+  function renderSheet() {
+    var names = STAFF.slice();
+    sheetSel.forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
+    sheetChips.innerHTML = names.map(function (n) {
+      var on = sheetSel.indexOf(n) !== -1;
+      return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-name="' + esc(n) + '" aria-pressed="' + on + '">' +
+        (on ? '✓ ' : '') + esc(n) + '</button>';
+    }).join('');
+  }
+  function persistSheet() {
+    sheetSel = STAFF.filter(function (n) { return sheetSel.indexOf(n) !== -1; })
+      .concat(sheetSel.filter(function (n) { return STAFF.indexOf(n) === -1; }));
+    setAssign(sheetKey, sheetSel);
+    updateAssignBtns(sheetKey);
+    renderSheet();
+  }
+  function openSheet(key, title) {
+    sheetKey = key;
+    sheetSel = getAssign(key);
+    sheetSynced = sheetSel.join('\u0001');
+    sheetSub.textContent = title || '';
+    customInput.value = '';
+    renderSheet();
+    sheetBackdrop.classList.add('show');
+    sheet.classList.add('show');
+  }
+  function closeSheet() {
+    syncIfChanged();
+    sheet.classList.remove('show');
+    sheetBackdrop.classList.remove('show');
+    customInput.blur();
+    sheetKey = null;
+  }
+  function addCustom() {
+    var v = customInput.value.trim();
+    if (!v || !sheetKey) return;
+    if (sheetSel.indexOf(v) === -1) sheetSel.push(v);
+    customInput.value = '';
+    persistSheet();
+  }
+
+  sheetChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip || !sheetKey) return;
+    var n = chip.dataset.name, i = sheetSel.indexOf(n);
+    if (i === -1) sheetSel.push(n); else sheetSel.splice(i, 1);
+    persistSheet();
+  });
+  document.getElementById('customAdd').addEventListener('click', addCustom);
+  customInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
+  });
+  document.getElementById('sheetClear').addEventListener('click', function () {
+    if (!sheetKey) return;
+    sheetSel = [];
+    persistSheet();
+    syncIfChanged();
+  });
+  document.getElementById('sheetDone').addEventListener('click', closeSheet);
+  sheetBackdrop.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheetKey) closeSheet(); });
+
+  /* ---------- 事件委派 ---------- */
+  function toggleRow(row) {
+    var open = row.getAttribute('aria-expanded') !== 'true';
+    row.setAttribute('aria-expanded', String(open));
+    var detail = row.nextElementSibling;
+    if (detail && detail.classList.contains('detail')) detail.classList.toggle('open', open);
+  }
+
+  app.addEventListener('click', function (e) {
+    var t = e.target;
+
+    var ab = t.closest('.assign-btn');
+    if (ab) { openSheet(ab.dataset.key, ab.dataset.title); return; }
+
+    var cb = t.closest('.copy-btn');
+    if (cb) { onCopy(cb); return; }
+
+    var rt = t.closest('.retry');
+    if (rt) { load(); return; }
+
+    var acc = t.closest('.acc-btn');
+    if (acc) {
+      state.accOpen = !state.accOpen;
+      acc.setAttribute('aria-expanded', String(state.accOpen));
+      var body = acc.nextElementSibling;
+      if (body) body.classList.toggle('open', state.accOpen);
+      return;
+    }
+
+    var day = t.closest('.day[data-ymd]');
+    if (day) {
+      state.calSel = day.dataset.ymd;
+      renderCal();
+      renderDayPane();
+      return;
+    }
+
+    var nav = t.closest('.cal-nav');
+    if (nav) {
+      var m = state.calMonth + Number(nav.dataset.dir), y = state.calYear;
+      if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+      state.calMonth = m; state.calYear = y;
+      renderCal();
+      return;
+    }
+
+    if (t.closest('.cal-today')) {
+      var n = new Date();
+      state.calYear = n.getFullYear(); state.calMonth = n.getMonth(); state.calSel = ymd(n);
+      renderCal();
+      renderDayPane();
+      return;
+    }
+
+    var row = t.closest('.row');
+    if (row && app.contains(row)) toggleRow(row);
+  });
+
+  app.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var row = e.target.closest && e.target.closest('.row');
+    if (row && e.target === row) { e.preventDefault(); toggleRow(row); }
+  });
+
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var o = Number(b.dataset.offset);
+      if (o === state.offset) return;
+      state.offset = o;
+      updateSegment();
+      render();
+    });
+  });
+
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.tab === state.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      state.tab = b.dataset.tab;
+      updateTabs();
+      render();
+      window.scrollTo(0, 0);
+    });
+  });
+
+  refreshBtn.addEventListener('click', function () { load(); });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.events && Date.now() - state.lastLoad > 60 * 1000) load(true);
+  });
+
+  /* ---------- 啟動 ---------- */
+  updateSegment();
+  updateTabs();
+  load();
+})();
+</script>
+</body>
+</html>
