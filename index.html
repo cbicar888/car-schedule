@@ -720,7 +720,7 @@
       var names = getAssign(t.ev.id + '_' + t.type);
       lines.push(t.time + ' ' + t.loc + t.type + ' ' + str(t.ev.plate) + (names.length ? ' -' + names.join('、') : ''));
     });
-    if (d.wash.length) lines.push('洗/ ' + d.wash.join(' '));
+    lines.push('洗/ ' + (d.wash.length ? d.wash.join('、') : '無'));
     return lines.join('\n');
   }
 
