@@ -11,6 +11,8 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no">
 <title>車輛調度看板</title>
+<link rel="apple-touch-icon" href="%E9%8C%A2%E6%AF%94%E7%A7%9F%E8%BB%8A.jpg">
+<link rel="icon" href="%E9%8C%A2%E6%AF%94%E7%A7%9F%E8%BB%8A.jpg">
 <style>
   :root {
     --bg: #f2f2f7;
@@ -31,6 +33,7 @@
     --return-fg: #c77700;
     --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
     --bar-bg: rgba(242, 242, 247, 0.78);
+    --card-glass: rgba(255, 255, 255, 0.9);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -50,6 +53,7 @@
       --return-fg: #ffb340;
       --shadow: none;
       --bar-bg: rgba(0, 0, 0, 0.72);
+      --card-glass: rgba(28, 28, 30, 0.88);
     }
   }
 
@@ -66,7 +70,18 @@
   }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 
-  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
+
+  /* Brand watermark */
+  .watermark {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .watermark img {
+    width: min(65vw, 320px); height: auto; max-height: 60vh;
+    object-fit: contain; opacity: 0.07;
+    -webkit-user-select: none; user-select: none;
+  }
 
   /* Top bar */
   .topbar {
@@ -131,17 +146,22 @@
 
   /* Cards */
   .card {
-    background: var(--card); border-radius: 18px; box-shadow: var(--shadow);
+    background: var(--card-glass); border-radius: 18px; box-shadow: var(--shadow);
+    -webkit-backdrop-filter: saturate(180%) blur(6px); backdrop-filter: saturate(180%) blur(6px);
     margin-top: 14px; overflow: hidden;
   }
   .card-pad { padding: 18px; }
 
-  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 16px; }
+  .header-card > div:first-child { min-width: 0; }
   .header-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
-  .header-date { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .header-date {
+    font-size: clamp(16px, 4.8vw, 20px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
+    white-space: nowrap;
+  }
   .copy-btn {
     flex-shrink: 0; background: var(--blue); color: #fff;
-    font-size: 15px; font-weight: 600; padding: 12px 18px; border-radius: 14px;
+    font-size: 15px; font-weight: 600; padding: 12px 14px; border-radius: 14px; white-space: nowrap;
     display: flex; align-items: center; gap: 6px;
     box-shadow: 0 4px 12px rgba(0,122,255,.3);
     transition: transform .15s ease, background .2s ease;
@@ -226,8 +246,8 @@
   .info-value.dim { color: var(--text-3); font-weight: 500; }
   .nat-badge {
     display: inline-flex; align-items: center; gap: 5px;
-    font-size: 14px; font-weight: 800; letter-spacing: .04em;
-    padding: 3px 10px; border-radius: 100px;
+    font-size: 14px; font-weight: 700; line-height: 1.3;
+    padding: 4px 11px; border-radius: 100px;
     background: var(--deliver-bg); color: var(--deliver-fg);
   }
   .pill {
@@ -332,7 +352,7 @@
   }
   .error { text-align: center; padding: 40px 20px; }
   .error p { color: var(--text-2); margin: 0 0 16px; font-size: 15px; }
-  .retry { background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
+  .retry, .retry-all { background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
 
   .fade-in { animation: fade .35s ease both; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -386,6 +406,37 @@
   .sheet-clear { background: var(--seg-bg); color: var(--red); }
   .sheet-done { background: var(--blue); color: #fff; }
 
+  /* Search */
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--seg-bg); border-radius: 12px; padding: 0 10px; height: 40px; margin-top: 4px;
+  }
+  .search svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
+  .search input {
+    flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none;
+    font-family: inherit; font-size: 16px; color: var(--text);
+    -webkit-appearance: none; appearance: none;
+  }
+  .search input::placeholder { color: var(--text-2); font-size: 14px; }
+  .search input::-webkit-search-cancel-button,
+  .search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+  .search-clear { display: none; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--blue); padding: 6px 2px; white-space: nowrap; }
+  .search.has .search-clear { display: block; }
+  .search-status { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 8px 4px 0; }
+  .search-status.show { display: flex; }
+  .search-status.err { color: var(--red); cursor: pointer; }
+  .mini-spin {
+    flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--seg-bg); border-top-color: var(--blue); animation: spin .8s linear infinite;
+  }
+  .search-count { font-size: 15px; font-weight: 700; padding: 18px 6px 0; }
+  .search-note { text-align: center; font-size: 13px; color: var(--text-2); padding: 14px 0 0; }
+  .hist:first-child::before { display: none; }
+  .hist-range { font-size: 15px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .hist-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
+  .hist-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+  .hist-guest { font-size: 16px; font-weight: 600; }
+
   /* Sync badge */
   .sync-badge {
     position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%;
@@ -412,6 +463,8 @@
 </head>
 <body>
 
+<div class="watermark" aria-hidden="true"><img src="%E9%8C%A2%E6%AF%94%E7%A7%9F%E8%BB%8A.jpg" alt="" onerror="this.style.display='none'"></div>
+
 <header class="topbar">
   <div class="topbar-inner">
     <div class="title-row">
@@ -420,6 +473,12 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       </button>
     </div>
+    <div class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="搜尋客人姓名、電話、車牌或訂單編號..." enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="搜尋歷史訂單">
+      <button class="search-clear" id="searchClear" type="button">✕ 清除</button>
+    </div>
+    <div class="search-status" id="searchStatus" role="status"></div>
     <div class="segmented" id="segWrap" role="tablist" aria-label="日期切換">
       <div class="seg-thumb" id="segThumb"></div>
       <button class="seg-btn" type="button" role="tab" data-offset="0" aria-selected="false">今天</button>
@@ -490,6 +549,11 @@
     currentT: null,
     accOpen: false,
     assignments: {},
+    loading: false,
+    query: '',
+    allEvents: null,
+    allLoading: false,
+    allError: false,
     lastLoad: 0
   };
   var reqId = 0;
@@ -634,13 +698,6 @@
   /* ---------- 詳細資訊卡 ---------- */
   var CHEV = '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
-  function flagEmoji(code) {
-    if (!/^[A-Za-z]{2}$/.test(code)) return '';
-    code = code.toUpperCase();
-    try {
-      return String.fromCodePoint(0x1F1E6 + code.charCodeAt(0) - 65, 0x1F1E6 + code.charCodeAt(1) - 65);
-    } catch (e) { return ''; }
-  }
   function insClass(s) {
     if (s.indexOf('✅') !== -1) return 'ok';
     if (s.indexOf('❌') !== -1) return 'bad';
@@ -652,9 +709,7 @@
     var name = str(x.guestName), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
     if (!name && !nat && !oid && !ins) return '';
     var dash = '<span class="info-value dim">—</span>';
-    var natHTML = nat
-      ? '<span class="nat-badge">' + (flagEmoji(nat) ? '<span>' + flagEmoji(nat) + '</span>' : '') + esc(nat.toUpperCase()) + '</span>'
-      : dash;
+    var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
     var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
     return '<div class="info-grid">' +
       '<div class="info-cell"><div class="info-label">姓名</div>' + (name ? '<div class="info-value">' + esc(name) + '</div>' : dash) + '</div>' +
@@ -813,6 +868,7 @@
   }
 
   function render() {
+    if (state.query.trim()) { renderSearch(); return; }
     if (!state.events) return;
     if (state.tab === 'daily') {
       var T = addDays(todayYMD(), state.offset);
@@ -829,15 +885,16 @@
   }
   function updateTabs() {
     tabBtns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)); });
-    segWrap.style.display = state.tab === 'daily' ? '' : 'none';
+    segWrap.style.display = (state.tab === 'daily' && !state.query.trim()) ? '' : 'none';
   }
 
   /* ---------- 載入資料 ---------- */
   function load(silent) {
     var myId = ++reqId;
     refreshBtn.classList.add('spinning');
+    state.loading = true;
     var quiet = silent && state.events;
-    if (!quiet) renderLoading();
+    if (!quiet && !state.query.trim()) renderLoading();
 
     fetch(API_URL)
       .then(function (res) {
@@ -863,11 +920,11 @@
       })
       .catch(function (err) {
         if (myId !== reqId) return;
-        if (quiet) showToast('更新失敗');
+        if (quiet || state.query.trim()) showToast('更新失敗');
         else renderError('載入失敗：' + (err && err.message ? err.message : '網路異常'));
       })
       .then(function () {
-        if (myId === reqId) refreshBtn.classList.remove('spinning');
+        if (myId === reqId) { refreshBtn.classList.remove('spinning'); state.loading = false; }
       });
   }
 
@@ -1063,7 +1120,12 @@
 
   tabBtns.forEach(function (b) {
     b.addEventListener('click', function () {
-      if (b.dataset.tab === state.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      var hadQuery = !!state.query.trim();
+      if (hadQuery) clearSearch();
+      if (b.dataset.tab === state.tab) {
+        if (!hadQuery) window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       state.tab = b.dataset.tab;
       updateTabs();
       render();
@@ -1071,10 +1133,174 @@
     });
   });
 
-  refreshBtn.addEventListener('click', function () { load(); });
+  refreshBtn.addEventListener('click', function () {
+    load();
+    // 全庫歷史快取一併失效；搜尋中則立即重新載入
+    if (state.allEvents || state.query.trim()) {
+      state.allEvents = null;
+      if (state.query.trim()) loadAll();
+    }
+  });
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && state.events && Date.now() - state.lastLoad > 60 * 1000) load(true);
+  });
+
+  /* ---------- 2023 至今全歷史搜尋 ---------- */
+  var RESULT_LIMIT = 100;
+  var searchBox = document.getElementById('searchBox');
+  var searchInput = document.getElementById('searchInput');
+  var searchClearBtn = document.getElementById('searchClear');
+  var searchStatus = document.getElementById('searchStatus');
+  var searchTimer = null;
+  var allReq = 0;
+
+  function showSearchStatus(kind) {
+    searchStatus.className = 'search-status' + (kind ? ' show ' + kind : '');
+    if (kind === 'loading') searchStatus.innerHTML = '<span class="mini-spin"></span><span>正在載入 2023 年至今完整歷史紀錄...</span>';
+    else if (kind === 'err') searchStatus.textContent = '載入歷史紀錄失敗，點此重試';
+    else searchStatus.textContent = '';
+  }
+
+  function loadAll() {
+    var my = ++allReq;
+    state.allLoading = true;
+    state.allError = false;
+    showSearchStatus('loading');
+
+    fetch(API_URL + '?mode=all')
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (my !== allReq) return;
+        if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
+        state.allEvents = data.events;
+        state.allLoading = false;
+        showSearchStatus('');
+        if (state.query.trim()) render();
+      })
+      .catch(function () {
+        if (my !== allReq) return;
+        state.allLoading = false;
+        state.allError = true;
+        showSearchStatus('err');
+        if (state.query.trim()) render();
+      });
+  }
+
+  function ensureAll() {
+    if (state.allEvents || state.allLoading) return;
+    loadAll();
+  }
+
+  function hayOf(e) {
+    if (e._h === undefined) {
+      var h = [e.guestName, e.phone, e.plate, e.orderId, e.description].map(str).join('\n').toLowerCase();
+      e._h = h;
+      e._hc = h.replace(/[\s\-]/g, '');
+    }
+  }
+
+  function searchEvents(q) {
+    var tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var out = state.allEvents.filter(function (e) {
+      hayOf(e);
+      return tokens.every(function (t) {
+        var tc = t.replace(/-/g, '');
+        return e._h.indexOf(t) !== -1 || (tc && e._hc.indexOf(tc) !== -1);
+      });
+    });
+    out.sort(function (a, b) {
+      var A = str(a.startYMD), B = str(b.startYMD);
+      if (A !== B) return A < B ? 1 : -1;
+      var ta = timeKey(a.startTime), tb = timeKey(b.startTime);
+      return ta < tb ? 1 : ta > tb ? -1 : 0;
+    });
+    return out;
+  }
+
+  function histHTML(e) {
+    var guest = str(e.guestName);
+    return '<div class="rent hist">' +
+      '<div class="rent-head row" role="button" tabindex="0" aria-expanded="false">' +
+        '<div class="rent-info">' +
+          '<div class="hist-range">' + esc(str(e.startYMD)) + ' ～ ' + esc(str(e.endYMD)) + '</div>' +
+          '<div class="hist-line"><span class="hist-plate">' + esc(str(e.plate)) + '</span>' +
+            (guest ? '<span class="hist-guest">' + esc(guest) + '</span>' : '') + '</div>' +
+          '<div class="rent-row"><span class="k out">取車</span><span class="v">' + esc(str(e.pickupLoc) || '—') + '</span></div>' +
+          '<div class="rent-row"><span class="k in">還車</span><span class="v">' + esc(str(e.returnLoc) || '—') + '</span></div>' +
+        '</div>' + CHEV +
+      '</div>' + detailHTML(e, 'rent') +
+    '</div>';
+  }
+
+  function renderSearch() {
+    if (!state.allEvents) {
+      if (state.allError) {
+        app.innerHTML = '<div class="card error fade-in"><p>載入 2023 年至今歷史紀錄失敗</p><button class="retry-all" type="button">重新載入</button></div>';
+      } else {
+        app.innerHTML = '<div class="loading"><div class="spinner"></div><div>正在載入 2023 年至今完整歷史紀錄...</div></div>';
+      }
+      return;
+    }
+    var res = searchEvents(state.query.trim());
+    var n = res.length;
+    var html = '<div class="search-count">共找到 ' + n + ' 筆承租紀錄（2023至今）</div>';
+    if (n) {
+      html += '<section class="card fade-in">' + res.slice(0, RESULT_LIMIT).map(histHTML).join('') + '</section>';
+      if (n > RESULT_LIMIT) html += '<div class="search-note">僅顯示最新 ' + RESULT_LIMIT + ' 筆，請輸入更精確的關鍵字</div>';
+    } else {
+      html += '<section class="card fade-in"><div class="empty">找不到符合的紀錄</div></section>';
+    }
+    app.innerHTML = html;
+  }
+
+  function clearSearch() {
+    searchInput.value = '';
+    state.query = '';
+    searchBox.classList.remove('has');
+    updateTabs();
+    searchInput.blur();
+    if (!state.events) {
+      if (!state.loading) load(); else renderLoading();
+    } else {
+      render();
+    }
+  }
+
+  function onQueryChange() {
+    var v = searchInput.value;
+    state.query = v;
+    searchBox.classList.toggle('has', v.length > 0);
+    updateTabs();
+    if (v.trim()) ensureAll();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      if (!state.query.trim() && !state.events) {
+        if (!state.loading) load(); else renderLoading();
+      } else {
+        render();
+      }
+    }, 120);
+  }
+
+  searchInput.addEventListener('focus', ensureAll);
+  searchInput.addEventListener('input', function (e) {
+    if (e.isComposing) { searchBox.classList.toggle('has', searchInput.value.length > 0); return; }
+    onQueryChange();
+  });
+  searchInput.addEventListener('compositionend', onQueryChange);
+  searchInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); searchInput.blur(); }
+  });
+  searchClearBtn.addEventListener('click', clearSearch);
+  searchStatus.addEventListener('click', function () {
+    if (searchStatus.classList.contains('err')) loadAll();
+  });
+  app.addEventListener('click', function (e) {
+    if (e.target.closest('.retry-all')) loadAll();
   });
 
   /* ---------- 啟動 ---------- */
