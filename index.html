@@ -432,7 +432,12 @@
   .search-count { font-size: 15px; font-weight: 700; padding: 18px 6px 0; }
   .search-note { text-align: center; font-size: 13px; color: var(--text-2); padding: 14px 0 0; }
   .hist:first-child::before { display: none; }
-  .hist-range { font-size: 15px; font-weight: 700; color: var(--text-2); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .hist-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; }
+  .hist-range { font-size: 15px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .rel-tag {
+    font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 100px;
+    background: var(--deliver-bg); color: var(--deliver-fg); white-space: nowrap;
+  }
   .hist-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
   .hist-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
   .hist-guest { font-size: 16px; font-weight: 600; }
@@ -566,6 +571,13 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function str(v) { return v == null ? '' : String(v).trim(); }
+  // 姓名顯示：英文駕駛名（guestName）＋日曆標題中文名（customer），兩者不同時並列
+  function nameDisplay(e) {
+    var g = str(e.guestName), c = str(e.customer);
+    if (c && c !== g) return g ? g + '（' + c + '）' : c;
+    return g || c;
+  }
+  function rowName(e) { return str(e.customer) || str(e.guestName); }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function parseYMD(s) {
@@ -706,7 +718,7 @@
   }
 
   function infoGridHTML(x) {
-    var name = str(x.guestName), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
+    var name = nameDisplay(x), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
     if (!name && !nat && !oid && !ins) return '';
     var dash = '<span class="info-value dim">—</span>';
     var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
@@ -765,7 +777,7 @@
       '<span class="tag ' + (isDeliver ? 'deliver' : 'return') + '">' + esc(t.type) + '</span>' +
       '<div class="task-main">' +
         '<div class="task-top"><span class="task-time">' + esc(t.time) + '</span>' +
-          (str(e.guestName) ? '<span class="task-cust">' + esc(str(e.guestName)) + '</span>' : '') + '</div>' +
+          (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + '</div>' +
         '<div class="task-sub"><span class="task-loc">' + esc(t.loc) + '</span><span class="task-plate">' + esc(str(e.plate)) + '</span></div>' +
       '</div>' +
       '<button class="assign-btn' + (names.length ? ' has' : '') + '" type="button" data-key="' + esc(key) + '" data-title="' + esc(title) + '">' +
@@ -1177,6 +1189,12 @@
         if (my !== allReq) return;
         if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
         state.allEvents = data.events;
+        var pm = {};
+        data.events.forEach(function (e) {
+          var k = phoneKey(e.phone);
+          if (k) (pm[k] = pm[k] || []).push(e);
+        });
+        state.phoneMap = pm;
         state.allLoading = false;
         showSearchStatus('');
         if (state.query.trim()) render();
@@ -1195,38 +1213,63 @@
     loadAll();
   }
 
+  // 取手機後 9 碼（消除 +886 / 0 開頭的國碼差異）
+  function phoneKey(p) {
+    var d = String(p == null ? '' : p).replace(/\D/g, '');
+    return d.length >= 9 ? d.slice(-9) : '';
+  }
+
   function hayOf(e) {
     if (e._h === undefined) {
-      var h = [e.guestName, e.phone, e.plate, e.orderId, e.description].map(str).join('\n').toLowerCase();
+      var h = [e.guestName, e.customer, e.phone, e.plate, e.orderId, e.description].map(str).join('\n').toLowerCase();
       e._h = h;
-      e._hc = h.replace(/[\s\-]/g, '');
+      e._hc = h.replace(/[\s\-\/]/g, '');
     }
   }
 
+  // 回傳 [{ e: 訂單, rel: 是否為「同號碼關聯」補入的紀錄 }]
   function searchEvents(q) {
-    var tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-    var out = state.allEvents.filter(function (e) {
+    var ql = q.toLowerCase();
+    // 以空白、斜線、橫槓拆成多個關鍵字，全部命中即符合（不限順序）
+    var tokens = ql.split(/[\s\/\-]+/).filter(Boolean);
+    if (!tokens.length) return [];
+    var qc = ql.replace(/[\s\-\/]/g, '');
+
+    var direct = state.allEvents.filter(function (e) {
       hayOf(e);
-      return tokens.every(function (t) {
-        var tc = t.replace(/-/g, '');
-        return e._h.indexOf(t) !== -1 || (tc && e._hc.indexOf(tc) !== -1);
+      return tokens.every(function (t) { return e._h.indexOf(t) !== -1; }) ||
+        (qc && e._hc.indexOf(qc) !== -1);
+    });
+
+    var seen = new Set(direct);
+    var items = direct.map(function (e) { return { e: e, rel: false }; });
+
+    // 熟客串聯：相同手機後 9 碼的其他訂單一併納入
+    var keys = {};
+    direct.forEach(function (e) { var k = phoneKey(e.phone); if (k) keys[k] = true; });
+    var pmap = state.phoneMap || {};
+    Object.keys(keys).forEach(function (k) {
+      (pmap[k] || []).forEach(function (e) {
+        if (!seen.has(e)) { seen.add(e); items.push({ e: e, rel: true }); }
       });
     });
-    out.sort(function (a, b) {
-      var A = str(a.startYMD), B = str(b.startYMD);
+
+    items.sort(function (a, b) {
+      var A = str(a.e.startYMD), B = str(b.e.startYMD);
       if (A !== B) return A < B ? 1 : -1;
-      var ta = timeKey(a.startTime), tb = timeKey(b.startTime);
+      var ta = timeKey(a.e.startTime), tb = timeKey(b.e.startTime);
       return ta < tb ? 1 : ta > tb ? -1 : 0;
     });
-    return out;
+    return items;
   }
 
-  function histHTML(e) {
-    var guest = str(e.guestName);
+  function histHTML(e, rel) {
+    var guest = nameDisplay(e);
     return '<div class="rent hist">' +
       '<div class="rent-head row" role="button" tabindex="0" aria-expanded="false">' +
         '<div class="rent-info">' +
-          '<div class="hist-range">' + esc(str(e.startYMD)) + ' ～ ' + esc(str(e.endYMD)) + '</div>' +
+          '<div class="hist-top"><span class="hist-range">' + esc(str(e.startYMD)) + ' ～ ' + esc(str(e.endYMD)) + '</span>' +
+            (rel ? '<span class="rel-tag">🔗 同號碼關聯紀錄</span>' : '') + '</div>' +
           '<div class="hist-line"><span class="hist-plate">' + esc(str(e.plate)) + '</span>' +
             (guest ? '<span class="hist-guest">' + esc(guest) + '</span>' : '') + '</div>' +
           '<div class="rent-row"><span class="k out">取車</span><span class="v">' + esc(str(e.pickupLoc) || '—') + '</span></div>' +
@@ -1247,9 +1290,12 @@
     }
     var res = searchEvents(state.query.trim());
     var n = res.length;
-    var html = '<div class="search-count">共找到 ' + n + ' 筆承租紀錄（2023至今）</div>';
+    var relN = res.filter(function (it) { return it.rel; }).length;
+    var html = '<div class="search-count">共找到 ' + n + ' 筆承租紀錄（2023至今）' +
+      (relN ? '，其中 ' + relN + ' 筆為同號碼關聯' : '') + '</div>';
     if (n) {
-      html += '<section class="card fade-in">' + res.slice(0, RESULT_LIMIT).map(histHTML).join('') + '</section>';
+      html += '<section class="card fade-in">' +
+        res.slice(0, RESULT_LIMIT).map(function (it) { return histHTML(it.e, it.rel); }).join('') + '</section>';
       if (n > RESULT_LIMIT) html += '<div class="search-note">僅顯示最新 ' + RESULT_LIMIT + ' 筆，請輸入更精確的關鍵字</div>';
     } else {
       html += '<section class="card fade-in"><div class="empty">找不到符合的紀錄</div></section>';
