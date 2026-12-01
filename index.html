@@ -211,9 +211,9 @@
   .tag.deliver { background: var(--deliver-bg); color: var(--deliver-fg); }
   .tag.return { background: var(--return-bg); color: var(--return-fg); }
   .task-main { flex: 1; min-width: 0; }
-  .task-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .task-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .task-time { flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .task-cust { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .task-cust { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
   .task-sub { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
   .task-loc { font-size: 19px; font-weight: 700; }
   .task-plate { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
@@ -225,22 +225,22 @@
   }
   .assign-btn:active { transform: scale(.94); }
   .assign-btn.has { background: var(--deliver-bg); color: var(--deliver-fg); }
-  function infoGridHTML(x) {
-    var name = nameDisplay(x), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
-    if (!name && !nat && !oid && !ins && x.visitCount == null) return '';
-    var dash = '<span class="info-value dim">—</span>';
-    var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
-    var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
-    var nameCellHTML = name
-      ? '<div class="name-wrap"><span class="info-value">' + esc(name) + '</span>' + visitBadgeHTML(x) + '</div>'
-      : '<div class="name-wrap">' + dash + visitBadgeHTML(x) + '</div>';
-    return '<div class="info-grid">' +
-      '<div class="info-cell"><div class="info-label">姓名</div>' + nameCellHTML + '</div>' +
-      '<div class="info-cell"><div class="info-label">國籍</div>' + natHTML + '</div>' +
-      '<div class="info-cell"><div class="info-label">訂單編號</div>' + (oid ? '<div class="info-value mono">' + esc(oid) + '</div>' : dash) + '</div>' +
-      '<div class="info-cell"><div class="info-label">平台保險</div>' + insHTML + '</div>' +
-    '</div>';
+
+  /* 新客 / 舊客 微標籤：強制橫向單行，絕不折成兩行 */
+  .visit-badge {
+    flex-shrink: 0; white-space: nowrap;
+    font-size: 11px; font-weight: 600; line-height: 1.5;
+    padding: 2px 6px; border-radius: 999px;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums;
   }
+  .visit-badge.new { background: rgba(52,199,89,.16); color: #1e9a43; }
+  .visit-badge.old { background: var(--return-bg); color: var(--return-fg); }
+  @media (prefers-color-scheme: dark) {
+    .visit-badge.new { background: rgba(48,209,88,.2); color: #4cd964; }
+  }
+  /* 詳細卡「姓名」欄：名字完整顯示，標籤放不下時整顆換到下一行 */
+  .name-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+  .name-wrap .info-value { min-width: 0; }
 
   .empty { text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
 
@@ -610,7 +610,7 @@
   function visitBadgeHTML(e) {
     var cnt = Number(e && e.visitCount);
     if (cnt >= 2) {
-      return '<span class="visit-badge old">舊客 (第' + cnt + '次)</span>';
+      return '<span class="visit-badge old">舊客·' + cnt + '次</span>';
     }
     return '<span class="visit-badge new">新客</span>';
   }
@@ -755,12 +755,15 @@
 
   function infoGridHTML(x) {
     var name = nameDisplay(x), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
-    if (!name && !nat && !oid && !ins) return '';
+    if (!name && !nat && !oid && !ins && x.visitCount == null) return '';
     var dash = '<span class="info-value dim">—</span>';
     var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
     var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
+    var nameCellHTML = name
+      ? '<div class="name-wrap"><span class="info-value">' + esc(name) + '</span>' + visitBadgeHTML(x) + '</div>'
+      : '<div class="name-wrap">' + dash + visitBadgeHTML(x) + '</div>';
     return '<div class="info-grid">' +
-      '<div class="info-cell"><div class="info-label">姓名</div>' + (name ? '<div class="info-value">' + esc(name) + '</div>' : dash) + '</div>' +
+      '<div class="info-cell"><div class="info-label">姓名</div>' + nameCellHTML + '</div>' +
       '<div class="info-cell"><div class="info-label">國籍</div>' + natHTML + '</div>' +
       '<div class="info-cell"><div class="info-label">訂單編號</div>' + (oid ? '<div class="info-value mono">' + esc(oid) + '</div>' : dash) + '</div>' +
       '<div class="info-cell"><div class="info-label">平台保險</div>' + insHTML + '</div>' +
