@@ -4,393 +4,239 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="車輛調度">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="format-detection" content="telephone=no">
 <title>車輛調度看板</title>
 <link rel="apple-touch-icon" href="logo.jpg">
 <link rel="icon" href="favicon.png">
 <style>
   :root {
-    --bg: #f2f2f7; --card: rgba(255, 255, 255, 0.85); --text: #1c1c1e; --text-2: #6e6e73; --text-3: #aeaeb2;
-    --line: rgba(60, 60, 67, 0.12); --seg-bg: rgba(118, 118, 128, 0.12); --seg-thumb: #ffffff;
+    --bg: #f2f2f7; --card: rgba(255,255,255,.88); --text: #1c1c1e; --text-2: #6e6e73; --text-3: #aeaeb2;
+    --line: rgba(60,60,67,.12); --seg-bg: rgba(118,118,128,.12); --seg-thumb: #fff;
     --blue: #007aff; --green: #34c759; --orange: #ff9500; --red: #ff3b30;
-    --deliver-bg: rgba(0, 122, 255, 0.12); --deliver-fg: #0066d6;
-    --return-bg: rgba(255, 149, 0, 0.15); --return-fg: #c77700;
-    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
-    --bar-bg: rgba(242, 242, 247, 0.78); --card-glass: rgba(255, 255, 255, 0.85);
+    --deliver-bg: rgba(0,122,255,.12); --deliver-fg: #0066d6; --return-bg: rgba(255,149,0,.15); --return-fg: #c77700;
+    --shadow: 0 2px 12px rgba(0,0,0,.05); --bar-bg: rgba(242,242,247,.82);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #000000; --card: rgba(28, 28, 30, 0.88); --text: #f5f5f7; --text-2: #98989f; --text-3: #636366;
-      --line: rgba(84, 84, 88, 0.55); --seg-bg: rgba(118, 118, 128, 0.24); --seg-thumb: #636366;
-      --blue: #0a84ff; --red: #ff453a; --deliver-bg: rgba(10, 132, 255, 0.2); --deliver-fg: #64b0ff;
-      --return-bg: rgba(255, 159, 10, 0.2); --return-fg: #ffb340; --shadow: none;
-      --bar-bg: rgba(0, 0, 0, 0.72); --card-glass: rgba(28, 28, 30, 0.88);
+      --bg: #000; --card: rgba(28,28,30,.9); --text: #f5f5f7; --text-2: #98989f; --text-3: #636366;
+      --line: rgba(84,84,88,.55); --seg-bg: rgba(118,118,128,.24); --seg-thumb: #636366;
+      --blue: #0a84ff; --red: #ff453a; --deliver-bg: rgba(10,132,255,.2); --deliver-fg: #64b0ff;
+      --return-bg: rgba(255,159,10,.2); --return-fg: #ffb340; --shadow: none; --bar-bg: rgba(0,0,0,.75);
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-    color: var(--text); -webkit-font-smoothing: antialiased; min-height: 100dvh;
-    padding-bottom: calc(96px + env(safe-area-inset-bottom)); overscroll-behavior-y: none;
-  }
-  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; user-select: none; }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
-  .topbar {
-    position: sticky; top: 0; z-index: 20; background: var(--bar-bg);
-    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
-    padding-top: env(safe-area-inset-top); border-bottom: 0.5px solid transparent;
-  }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--bar-bg); backdrop-filter: blur(20px); padding-top: env(safe-area-inset-top); border-bottom: .5px solid var(--line); }
   .topbar-inner { max-width: 520px; margin: 0 auto; padding: 10px 16px 12px; }
-  .title-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; }
-  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-  .top-actions { display: flex; align-items: center; gap: 8px; }
-  .desk-tabs { display: none; }
-  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--seg-bg); color: var(--blue); }
-  .icon-btn svg { width: 20px; height: 20px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; min-height: 40px; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; white-space: nowrap; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--seg-bg); color: var(--blue); }
+  .icon-btn svg { width: 19px; height: 19px; }
   .icon-btn.spinning svg { animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .segmented { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--seg-bg); border-radius: 10px; padding: 2px; margin-top: 10px; }
-  .seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / 3); background: var(--seg-thumb); border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.12); transition: transform .28s cubic-bezier(.3, .9, .3, 1); }
-  .seg-btn { position: relative; z-index: 1; height: 34px; font-size: 15px; font-weight: 500; color: var(--text); border-radius: 8px; }
-  .seg-btn[aria-selected="true"] { font-weight: 600; }
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bar-bg); backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--seg-bg); border-radius: 11px; padding: 0 10px; height: 38px; margin-top: 8px; }
+  .search svg { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; font-size: 15px; color: var(--text); }
+  .search-clear { display: none; font-size: 13px; font-weight: 600; color: var(--blue); }
+  .search.has .search-clear { display: block; }
+  .segmented { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--seg-bg); border-radius: 10px; padding: 2px; margin-top: 8px; }
+  .seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px)/3); background: var(--seg-thumb); border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.12); transition: transform .25s ease; }
+  .seg-btn { position: relative; z-index: 1; height: 32px; font-size: 14px; font-weight: 600; }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bar-bg); backdrop-filter: blur(20px); border-top: .5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; }
-  .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 7px; color: var(--text-3); }
-  .tab-btn .tab-ico { font-size: 22px; line-height: 1.1; filter: grayscale(1); opacity: .6; }
-  .tab-btn .tab-lbl { font-size: 11px; font-weight: 600; }
+  .tab-btn { display: flex; flex-direction: column; align-items: center; padding: 7px 0; color: var(--text-3); font-size: 11px; font-weight: 600; }
   .tab-btn[aria-selected="true"] { color: var(--blue); }
-  .tab-btn[aria-selected="true"] .tab-ico { filter: none; opacity: 1; }
-  .card { background: rgba(255, 255, 255, 0.85); border-radius: 18px; box-shadow: var(--shadow); backdrop-filter: blur(6px); margin-top: 14px; overflow: hidden; }
-  @media (prefers-color-scheme: dark) { .card { background: var(--card-glass); } }
-  .card-pad { padding: 18px; }
-  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 16px; }
-  .header-card > div:first-child { min-width: 0; }
+  .card { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); margin-top: 14px; overflow: hidden; }
+  .card-pad { padding: 16px; }
+  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; }
   .header-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
-  .header-date { font-size: clamp(16px, 4.8vw, 20px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
-  .copy-btn { flex-shrink: 0; background: var(--blue); color: #fff; font-size: 15px; font-weight: 600; padding: 12px 14px; border-radius: 14px; white-space: nowrap; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,122,255,.3); }
-  .copy-btn.done { background: var(--green); box-shadow: 0 4px 12px rgba(52,199,89,.3); }
-  .copy-btn svg { width: 17px; height: 17px; }
-  .section-title { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text-2); padding: 22px 6px 0; }
-  .section-title .count { font-weight: 500; color: var(--text-3); }
-  .item { position: relative; }
-  .item + .item::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line); }
-  .task { display: flex; align-items: center; gap: 10px; padding: 16px 14px 16px 18px; }
-  .row { cursor: pointer; outline: none; }
-  .row:hover { background: rgba(118, 118, 128, 0.06); }
-  .row-chev { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-3); transition: transform .3s ease; }
+  .header-date { font-size: 19px; font-weight: 700; }
+  .copy-btn { background: var(--blue); color: #fff; font-size: 14px; font-weight: 600; padding: 11px 14px; border-radius: 12px; white-space: nowrap; }
+  .copy-btn.done { background: var(--green); }
+  .section-title { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text-2); padding: 18px 4px 0; }
+  .item + .item { border-top: .5px solid var(--line); }
+  .task { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
+  .row-chev { width: 14px; color: var(--text-3); transition: transform .25s ease; flex-shrink: 0; font-size: 11px; }
   .row[aria-expanded="true"] .row-chev { transform: rotate(180deg); color: var(--blue); }
-  .tag { flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 5px 8px; border-radius: 8px; min-width: 48px; text-align: center; }
+  .tag { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 7px; flex-shrink: 0; }
   .tag.deliver { background: var(--deliver-bg); color: var(--deliver-fg); }
   .tag.return { background: var(--return-bg); color: var(--return-fg); }
   .task-main { flex: 1; min-width: 0; }
-  .task-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
-  .task-time { flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .task-cust { font-size: 13px; color: var(--text-2); min-width: 0; flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
-  .task-sub { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
-  .task-loc { font-size: 19px; font-weight: 700; }
-  .task-plate { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-  .assign-btn { flex-shrink: 0; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 7px 11px; border-radius: 100px; background: var(--seg-bg); color: var(--blue); }
+  .task-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+  .task-time { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .task-cust { font-size: 13px; color: var(--text-2); }
+  .task-sub { display: flex; gap: 8px; margin-top: 3px; font-size: 18px; font-weight: 700; }
+  .assign-btn { flex-shrink: 0; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 6px 11px; border-radius: 99px; background: var(--seg-bg); color: var(--blue); }
   .assign-btn.has { background: var(--deliver-bg); color: var(--deliver-fg); }
-  .visit-badge { flex-shrink: 0; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 1.5; padding: 2px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .visit-badge { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 99px; }
   .visit-badge.new { background: rgba(52,199,89,.16); color: #1e9a43; }
   .visit-badge.old { background: var(--return-bg); color: var(--return-fg); }
-  @media (prefers-color-scheme: dark) { .visit-badge.new { background: rgba(48,209,88,.2); color: #4cd964; } }
-  .name-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
-  .empty { text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
-  .detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+  .empty { text-align: center; color: var(--text-2); padding: 28px; font-size: 15px; }
+  .detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
   .detail.open { grid-template-rows: 1fr; }
-  .detail-inner { overflow: hidden; min-height: 0; }
-  .detail-card { padding: 2px 18px 18px; }
-  .call-btn { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--green); color: #fff; text-decoration: none; font-size: 17px; font-weight: 700; padding: 14px 16px; border-radius: 14px; margin-bottom: 12px; }
-  .desc { background: var(--bg); border-radius: 12px; padding: 14px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; user-select: text; }
-  .desc.none { color: var(--text-3); text-align: center; }
-  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .info-cell { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-  .info-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
-  .info-value { font-size: 15px; font-weight: 700; line-height: 1.35; word-break: break-word; user-select: text; }
-  .info-value.mono { font-variant-numeric: tabular-nums; }
-  .info-value.dim { color: var(--text-3); font-weight: 500; }
-  .nat-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; padding: 4px 11px; border-radius: 100px; background: var(--deliver-bg); color: var(--deliver-fg); }
-  .pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 100px; background: var(--seg-bg); color: var(--text-2); }
-  .pill.ok { background: rgba(52,199,89,.16); color: #1e9a43; }
-  .pill.bad { background: rgba(255,59,48,.14); color: #d4251b; }
-  .pill.warn { background: rgba(255,204,0,.22); color: #9a7400; }
-  .flight-card { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-  .flight-card.arr { background: rgba(88,86,214,.13); color: #4a48c8; }
-  .flight-card.dep { background: rgba(175,82,222,.13); color: #9338c4; }
-  .flight-body { flex: 1; min-width: 0; }
-  .flight-title { font-size: 12px; font-weight: 700; opacity: .85; margin-bottom: 3px; }
-  .flight-text { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--text); white-space: pre-wrap; word-break: break-word; user-select: text; }
-  .flight-link { flex-shrink: 0; font-size: 13px; font-weight: 700; text-decoration: none; color: inherit; background: var(--card); padding: 7px 11px; border-radius: 100px; white-space: nowrap; }
-  .wash-head { font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-  .wash-head svg { width: 20px; height: 20px; color: var(--blue); }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge { font-size: 17px; font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums; padding: 8px 14px; border-radius: 12px; background: var(--seg-bg); }
-  .wash-empty { color: var(--text-2); font-size: 15px; }
-  .acc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px; text-align: left; }
-  .acc-title { font-size: 17px; font-weight: 700; }
-  .chev { width: 20px; height: 20px; color: var(--text-3); transition: transform .3s ease; }
-  .acc-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
-  .acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+  .detail-inner { overflow: hidden; }
+  .detail-card { padding: 2px 16px 16px; }
+  .call-btn { display: block; text-align: center; background: var(--green); color: #fff; text-decoration: none; font-size: 16px; font-weight: 700; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .info-cell { background: var(--bg); border-radius: 10px; padding: 9px 11px; }
+  .info-label { font-size: 11px; color: var(--text-2); margin-bottom: 4px; }
+  .info-value { font-size: 14px; font-weight: 700; word-break: break-word; }
+  .flight-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(88,86,214,.12); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+  .flight-link { font-size: 12px; color: var(--blue); text-decoration: none; background: var(--card); padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
+  .desc { background: var(--bg); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .badge { font-size: 16px; font-weight: 700; padding: 7px 12px; border-radius: 10px; background: var(--seg-bg); }
+  .acc-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px; font-size: 16px; font-weight: 700; }
+  .acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
   .acc-body.open { grid-template-rows: 1fr; }
-  .acc-inner { overflow: hidden; min-height: 0; }
-  .rent { position: relative; }
-  .rent::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line); }
-  .rent-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
-  .rent-info { flex: 1; min-width: 0; }
-  .rent-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-  .rent-row { display: flex; gap: 10px; font-size: 15px; padding: 3px 0; align-items: baseline; }
-  .rent-row .k { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
-  .rent-row .k.out { background: var(--deliver-bg); color: var(--deliver-fg); }
-  .rent-row .k.in { background: var(--return-bg); color: var(--return-fg); }
-  .cal { padding: 14px 10px 12px; }
-  .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px; }
-  .cal-title { font-size: 22px; font-weight: 700; }
-  .cal-actions { display: flex; align-items: center; gap: 6px; }
-  .cal-today { font-size: 14px; font-weight: 600; color: var(--blue); padding: 8px 12px; border-radius: 100px; background: var(--seg-bg); }
-  .cal-nav { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: var(--seg-bg); }
-  .cal-nav svg { width: 18px; height: 18px; }
-  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-  .cal-week span { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 0; }
-  .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 52px; padding-top: 3px; gap: 2px; border-radius: 10px; }
-  .day:hover:not(.empty) { background: rgba(118, 118, 128, 0.08); }
-  .day.empty { pointer-events: none; }
-  .day .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .acc-inner { overflow: hidden; }
+  .rent { border-top: .5px solid var(--line); padding: 12px 16px; }
+  .rent-plate { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .rent-row { display: flex; gap: 8px; font-size: 14px; margin-top: 3px; }
+  .k { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+  .k.out { background: var(--deliver-bg); color: var(--deliver-fg); }
+  .k.in { background: var(--return-bg); color: var(--return-fg); }
+  .cal { padding: 14px; }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-title { font-size: 20px; font-weight: 700; }
+  .cal-actions { display: flex; gap: 6px; }
+  .cal-today, .cal-nav { padding: 6px 11px; border-radius: 99px; background: var(--seg-bg); color: var(--blue); font-size: 13px; font-weight: 600; }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .cal-week span { font-size: 12px; color: var(--text-2); padding: 4px 0; }
+  .day { display: flex; flex-direction: column; align-items: center; height: 48px; padding-top: 3px; border-radius: 8px; }
+  .day .num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; }
   .day.today .num { color: var(--red); font-weight: 700; }
   .day.sel .num { background: var(--text); color: var(--card); font-weight: 700; }
-  .day.today.sel .num { background: var(--red); color: #fff; }
-  .dots { display: flex; gap: 3px; height: 6px; }
-  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+  .day.holiday { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); }
+  .dots { display: flex; gap: 3px; margin-top: 2px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; }
   .dot.b { background: var(--blue); }
   .dot.o { background: var(--orange); }
-  .cal-legend { display: flex; justify-content: center; gap: 16px; padding-top: 8px; font-size: 12px; color: var(--text-2); }
-  .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .day.holiday { background: rgba(239, 68, 68, 0.12); border: 1.5px solid rgba(239, 68, 68, 0.45); border-radius: 10px; margin: 0 1px; padding-top: 1.5px; }
-  .day.holiday:not(.sel) .num { color: #DC2626; }
-  .hol-box { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: rgba(239, 68, 68, 0.12); border: 1.5px solid rgba(239, 68, 68, 0.45); }
-  .hol-pill { font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; color: #DC2626; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); padding: 0 7px; border-radius: 999px; }
-  .loading { display: grid; place-items: center; padding: 60px 0; gap: 14px; color: var(--text-2); font-size: 15px; }
-  .spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--seg-bg); border-top-color: var(--blue); animation: spin .8s linear infinite; }
-  .error { text-align: center; padding: 40px 20px; }
-  .error p { color: var(--text-2); margin: 0 0 16px; font-size: 15px; }
-  .retry, .retry-all { background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
-  .fade-in { animation: fade .35s ease both; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: rgba(40,40,42,.92); color: #fff; font-size: 15px; font-weight: 600; padding: 12px 22px; border-radius: 100px; z-index: 80; backdrop-filter: blur(12px); transition: opacity .25s ease, transform .25s ease; }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-  .sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+  .hol-pill { font-size: 11px; font-weight: 700; color: #dc2626; background: rgba(239,68,68,.12); padding: 1px 7px; border-radius: 99px; }
+  .toast, .sync-badge { position: fixed; left: 50%; transform: translateX(-50%); background: rgba(40,40,42,.92); color: #fff; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 99px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90; }
+  .toast { bottom: 84px; } .sync-badge { top: 14px; }
+  .toast.show, .sync-badge.show { opacity: 1; }
+  .sync-badge.ok { background: var(--green); } .sync-badge.err { background: var(--red); }
+  .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 60; }
   .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-width: 520px; margin: 0 auto; background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .35s cubic-bezier(.3,.9,.3,1); box-shadow: 0 -8px 32px rgba(0,0,0,.18); }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .3s ease; z-index: 61; }
   .sheet.show { transform: translateY(0); }
-  .sheet-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 0 auto 12px; }
-  .sheet-title { font-size: 18px; font-weight: 700; text-align: center; }
-  .sheet-sub { font-size: 14px; color: var(--text-2); text-align: center; margin: 4px 0 16px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .chip { font-size: 16px; font-weight: 600; padding: 10px 16px; border-radius: 100px; background: var(--seg-bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chip { font-size: 15px; font-weight: 600; padding: 8px 14px; border-radius: 99px; background: var(--seg-bg); }
   .chip.on { background: var(--blue); color: #fff; }
-  .custom-row { display: flex; gap: 8px; margin-bottom: 16px; }
-  .custom-row input { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; background: var(--bg); padding: 0 14px; font-size: 16px; color: var(--text); outline: none; font-family: inherit; }
-  .custom-add { height: 44px; padding: 0 18px; border-radius: 12px; background: var(--seg-bg); color: var(--blue); font-weight: 700; font-size: 15px; }
+  .custom-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .custom-row input { flex: 1; height: 40px; border: 0; border-radius: 10px; background: var(--bg); padding: 0 12px; font-size: 15px; color: var(--text); }
+  .custom-add { padding: 0 16px; border-radius: 10px; background: var(--seg-bg); color: var(--blue); font-weight: 700; }
   .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-  .sheet-actions button { height: 50px; border-radius: 14px; font-size: 17px; font-weight: 700; }
+  .sheet-actions button { height: 46px; border-radius: 12px; font-size: 16px; font-weight: 700; }
   .sheet-clear { background: var(--seg-bg); color: var(--red); }
   .sheet-done { background: var(--blue); color: #fff; }
-  .search { display: flex; align-items: center; gap: 8px; background: var(--seg-bg); border-radius: 12px; padding: 0 10px; height: 40px; margin-top: 4px; }
-  .search svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
-  .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; font-family: inherit; font-size: 16px; color: var(--text); -webkit-appearance: none; appearance: none; }
-  .search-clear { display: none; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--blue); padding: 6px 2px; white-space: nowrap; }
-  .search.has .search-clear { display: block; }
-  .search-status { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 8px 4px 0; }
-  .search-status.show { display: flex; }
-  .search-status.err { color: var(--red); cursor: pointer; }
-  .mini-spin { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--seg-bg); border-top-color: var(--blue); animation: spin .8s linear infinite; }
-  .search-count { font-size: 15px; font-weight: 700; padding: 18px 6px 0; }
-  .search-note { text-align: center; font-size: 13px; color: var(--text-2); padding: 14px 0 0; }
-  .hist:first-child::before { display: none; }
-  .hist-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; }
-  .hist-range { font-size: 15px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .rel-tag { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 100px; background: var(--deliver-bg); color: var(--deliver-fg); white-space: nowrap; }
-  .hist-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
-  .hist-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-  .hist-guest { font-size: 16px; font-weight: 600; }
-  .sync-badge { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translate(-50%, -16px); opacity: 0; pointer-events: none; z-index: 90; display: flex; align-items: center; gap: 8px; background: rgba(40,40,42,.92); color: #fff; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 100px; white-space: nowrap; backdrop-filter: blur(12px); transition: opacity .25s ease, transform .25s ease; }
-  .sync-badge.show { opacity: 1; transform: translate(-50%, 0); }
-  .sync-badge.ok { background: var(--green); }
-  .sync-badge.err { background: var(--red); pointer-events: auto; cursor: pointer; }
-  .sync-badge.busy::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; }
+  .loading, .error { text-align: center; padding: 48px 20px; color: var(--text-2); }
+  .retry { background: var(--blue); color: #fff; padding: 10px 22px; border-radius: 10px; font-weight: 600; margin-top: 12px; }
 
   @media (min-width: 1024px) {
-    body { padding-bottom: 48px; }
-    .topbar { border-bottom-color: var(--line); }
-    .topbar-inner { max-width: 1320px; padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    body { padding-bottom: 40px; }
+    .topbar-inner { max-width: 1320px; padding: 12px 28px; display: flex; align-items: center; gap: 16px; }
     .title-row { display: contents; }
-    h1 { font-size: 24px; order: 1; }
-    .search { order: 2; flex: 1; max-width: 380px; margin-top: 0; height: 38px; }
+    h1 { font-size: 23px; order: 1; }
+    .search { order: 2; flex: 1; max-width: 380px; margin-top: 0; }
     .segmented { order: 3; width: 220px; margin-top: 0; }
-    .top-actions { order: 4; margin-left: auto; display: flex; align-items: center; gap: 10px; }
-    .desk-tabs { display: inline-flex; background: var(--seg-bg); padding: 3px; border-radius: 11px; gap: 2px; }
-    .desk-tab { padding: 7px 15px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); }
-    .desk-tab[aria-selected="true"] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-    .search-status { order: 5; flex-basis: 100%; padding-top: 0; }
-    .tabbar { display: none; }
-    .toast { bottom: 32px; }
+    #refreshBtn { order: 4; margin-left: auto; }
     .wrap { max-width: 1320px; padding: 10px 28px 0; }
     .desk-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
-    .desk-left { min-width: 0; }
-    .desk-right { min-width: 0; position: sticky; top: 84px; }
-    .desk-left > .section-title:first-child { padding-top: 14px; }
-    .cal-layout { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 24px; align-items: start; }
-    .cal-layout > #cal { position: sticky; top: 84px; padding: 20px 16px 16px; }
-    .cal-layout .day { height: 60px; }
-    .search-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
-    .search-grid > .card { margin-top: 0; }
-    .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: 460px; max-width: 90vw; border-radius: 22px; padding: 22px; transform: translate(-50%, -46%) scale(.96); opacity: 0; pointer-events: none; }
+    .desk-right { position: sticky; top: 80px; }
+    .cal-layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .cal-layout > #cal { position: sticky; top: 80px; }
+    .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: 440px; border-radius: 20px; transform: translate(-50%, -45%) scale(.95); opacity: 0; pointer-events: none; }
     .sheet.show { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
-    .sheet-grab { display: none; }
   }
 </style>
 </head>
 <body>
-
 <header class="topbar">
   <div class="topbar-inner">
     <div class="title-row">
       <h1>車輛調度看板</h1>
-      <div class="top-actions">
-        <div class="desk-tabs" role="tablist" aria-label="主要分頁">
-          <button class="desk-tab" type="button" role="tab" data-tab="daily" aria-selected="true">📋 每日調度</button>
-          <button class="desk-tab" type="button" role="tab" data-tab="cal" aria-selected="false">📅 月曆總覽</button>
-        </div>
-        <button class="icon-btn" id="refreshBtn" type="button" aria-label="重新整理" title="重新整理">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        </button>
-      </div>
+      <button class="icon-btn" id="refreshBtn" type="button" title="重新整理">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
     </div>
     <div class="search" id="searchBox">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="searchInput" type="search" placeholder="搜尋客人姓名、電話、車牌或訂單編號..." enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="搜尋歷史訂單">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="搜尋姓名、電話、車牌或訂單編號...">
       <button class="search-clear" id="searchClear" type="button">✕ 清除</button>
     </div>
-    <div class="search-status" id="searchStatus" role="status"></div>
-    <div class="segmented" id="segWrap" role="tablist" aria-label="日期切換">
+    <div class="search-status" id="searchStatus"></div>
+    <div class="segmented" id="segWrap">
       <div class="seg-thumb" id="segThumb"></div>
-      <button class="seg-btn" type="button" role="tab" data-offset="0" aria-selected="false">今天</button>
-      <button class="seg-btn" type="button" role="tab" data-offset="1" aria-selected="true">明天</button>
-      <button class="seg-btn" type="button" role="tab" data-offset="2" aria-selected="false">後天</button>
+      <button class="seg-btn" type="button" data-offset="0">今天</button>
+      <button class="seg-btn" type="button" data-offset="1">明天</button>
+      <button class="seg-btn" type="button" data-offset="2">後天</button>
     </div>
   </div>
 </header>
 
-<nav class="tabbar" aria-label="主要分頁">
-  <div class="tabbar-inner" role="tablist">
-    <button class="tab-btn" type="button" role="tab" data-tab="daily" aria-selected="true"><span class="tab-ico">📋</span><span class="tab-lbl">每日調度</span></button>
-    <button class="tab-btn" type="button" role="tab" data-tab="cal" aria-selected="false"><span class="tab-ico">📅</span><span class="tab-lbl">月曆總覽</span></button>
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab-btn" type="button" data-tab="daily" aria-selected="true">📋 每日調度</button>
+    <button class="tab-btn" type="button" data-tab="cal" aria-selected="false">📅 月曆總覽</button>
   </div>
 </nav>
 
-<div class="toast" id="toast" role="status"></div>
-<div class="sync-badge" id="syncBadge" role="status" aria-live="polite"></div>
-
+<div class="toast" id="toast"></div>
+<div class="sync-badge" id="syncBadge"></div>
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="指派人員">
-  <div class="sheet-grab"></div>
-  <div class="sheet-title">指派人員（可複選）</div>
-  <div class="sheet-sub" id="sheetSub"></div>
+<div class="sheet" id="sheet">
+  <div style="font-size:17px;font-weight:700;text-align:center">指派人員（可複選）</div>
+  <div id="sheetSub" style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px"></div>
   <div class="chips" id="sheetChips"></div>
-  <div class="custom-row">
-    <input id="customInput" type="text" placeholder="自訂姓名…" maxlength="20" enterkeyhint="done" autocomplete="off">
-    <button class="custom-add" id="customAdd" type="button">加入</button>
-  </div>
-  <div class="sheet-actions">
-    <button class="sheet-clear" id="sheetClear" type="button">清除全部</button>
-    <button class="sheet-done" id="sheetDone" type="button">完成</button>
-  </div>
+  <div class="custom-row"><input id="customInput" type="text" placeholder="自訂姓名…"><button class="custom-add" id="customAdd" type="button">加入</button></div>
+  <div class="sheet-actions"><button class="sheet-clear" id="sheetClear" type="button">清除全部</button><button class="sheet-done" id="sheetDone" type="button">完成</button></div>
 </div>
 
-<main class="wrap" id="app" aria-live="polite"></main>
+<main class="wrap" id="app"></main>
 
 <script>
 const API_URL = 'https://google.com';
-const STAFF = ['阿潤', '阿紘', '小慈', '阿文', '大智', '阿勇'];
+const STAFF = ['小陳', '小慈', '阿紘', '阿潤', '姵蓉', '校長', 'Mandy', 'Maggie'];
 const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 const HOLIDAYS = {
-  '2025-01-01': '元旦', '2025-01-25': '春節連假', '2025-01-26': '春節連假', '2025-01-27': '春節連假', '2025-01-28': '除夕', '2025-01-29': '大年初一', '2025-01-30': '大年初二', '2025-01-31': '大年初三', '2025-02-01': '春節連假', '2025-02-02': '春節連假', '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節連假', '2025-04-04': '兒童節', '2025-04-05': '清明節', '2025-04-06': '清明連假', '2025-05-01': '勞動節', '2025-05-30': '端午連假', '2025-05-31': '端午節', '2025-06-01': '端午連假', '2025-10-04': '中秋連假', '2025-10-05': '中秋連假', '2025-10-06': '中秋節', '2025-10-10': '國慶日', '2025-10-11': '國慶連假', '2025-10-12': '國慶連假',
-  '2026-01-01': '元旦', '2026-02-14': '春節連假', '2026-02-15': '小年夜', '2026-02-16': '除夕', '2026-02-17': '大年初一', '2026-02-18': '大年初二', '2026-02-19': '大年初三', '2026-02-20': '大年初四', '2026-02-21': '春節連假', '2026-02-22': '春節連假', '2026-02-27': '228連假', '2026-02-28': '228和平紀念日', '2026-03-01': '228連假', '2026-04-03': '兒童節連假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明連假', '2026-05-01': '勞動節', '2026-05-02': '勞動節連假', '2026-05-03': '勞動節連假', '2026-06-19': '端午節', '2026-06-20': '端午連假', '2026-06-21': '端午連假', '2026-09-25': '中秋節', '2026-09-26': '中秋連假', '2026-09-27': '中秋連假', '2026-09-28': '教師節', '2026-10-09': '國慶連假', '2026-10-10': '國慶日', '2026-10-11': '國慶連假', '2026-10-25': '光復節', '2026-10-26': '光復節補假', '2026-12-25': '行憲紀念日',
-  '2027-01-01': '元旦', '2027-02-05': '除夕', '2027-02-06': '大年初一', '2027-02-07': '大年初二', '2027-02-08': '大年初三', '2027-02-09': '大年初四', '2027-02-10': '春節連假', '2027-02-27': '228連假', '2027-02-28': '228和平紀念日', '2027-03-01': '228連假', '2027-04-03': '兒童節連假', '2027-04-04': '兒童節', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節', '2027-10-10': '國慶日'
+  '2026-01-01':'元旦','2026-02-14':'春節','2026-02-15':'小年夜','2026-02-16':'除夕','2026-02-17':'初一','2026-02-18':'初二','2026-02-19':'初三','2026-02-20':'初四','2026-02-21':'春節','2026-02-22':'春節',
+  '2026-02-27':'228連假','2026-02-28':'228','2026-03-01':'228連假','2026-04-03':'兒童節連假','2026-04-04':'兒童節','2026-04-05':'清明節','2026-04-06':'清明連假',
+  '2026-05-01':'勞動節','2026-06-19':'端午節','2026-06-20':'端午連假','2026-06-21':'端午連假','2026-09-25':'中秋節','2026-09-26':'中秋連假','2026-09-27':'中秋連假',
+  '2026-09-28':'教師節','2026-10-09':'國慶連假','2026-10-10':'國慶日','2026-10-11':'國慶連假','2026-10-25':'光復節','2026-12-25':'行憲紀念日'
 };
-const STORE_KEY = 'dispatch.assign.v1', CUSTOM_KEY = 'dispatch.staff.custom.v1', CACHE_KEY = 'dispatch.cache.v1', MAX_CACHE_BYTES = 1800000;
-function pad(n) { return String(n).padStart(2, '0'); }
-function str(v) { return v == null ? '' : String(v); }
-function toYMD(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
-function fromYMD(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
-function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
-function fmtShort(s) { const d = fromYMD(s); return `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`; }
-function fmtTime(t) { return /^\d{4}$/.test(t) ? `${t.slice(0, 2)}:${t.slice(2)}` : (t || '--:--'); }
-function esc(s) { return str(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function telHref(p) { const d = str(p).replace(/[^\d+]/g, ''); return d ? `tel:${d}` : ''; }
-function keyOf(t) { return `${t.ev.startYMD}|${t.ev.plate}|${t.type}|${t.time}`; }
-function loadStore() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } }
-function saveStore(obj) { try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch {} }
-function loadCustom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]'); } catch { return []; } }
-function saveCustom(arr) { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(arr)); } catch {} }
-function loadCache() { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && Array.isArray(c.events) ? c : null; } catch { return null; } }
-function saveCache(events, scope) { try { const json = JSON.stringify({ events, scope, at: Date.now() }); if (json.length <= MAX_CACHE_BYTES) localStorage.setItem(CACHE_KEY, json); } catch {} }
 
-let events = [], assignments = loadStore(), customStaff = loadCustom(), tab = 'daily', offset = 1;
-let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1), calSelected = toYMD(new Date());
-let rentedOpen = false, copyText = '', sheetKey = null, sheetSelected = [];
-let searchQuery = '', allLoaded = false, allLoading = false, allFailed = false, searchTimer = null;
+const pad = n => String(n).padStart(2, '0'), str = v => v == null ? '' : String(v);
+const toYMD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromYMD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtShort = s => { const d = fromYMD(s); return `${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`; };
+const fmtTime = t => /^\d{4}$/.test(t) ? `${t.slice(0, 2)}:${t.slice(2)}` : (t || '--:--');
+const esc = s => str(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const keyOf = t => `${t.ev.startYMD}|${t.ev.plate}|${t.type}|${t.time}`;
 
-function setAssign(key, arr) {
-  const clean = arr.map(s => s.trim()).filter(Boolean);
-  if (clean.length) assignments[key] = clean; else delete assignments[key];
-  saveStore(assignments); pushAssign(key, clean);
-}
-
-let syncTimer = null;
-function showSync(cls, text, autoHide) {
-  const el = document.getElementById('syncBadge'); clearTimeout(syncTimer);
-  el.className = `sync-badge show ${cls}`; el.textContent = text;
-  if (autoHide) syncTimer = setTimeout(() => el.classList.remove('show'), autoHide);
-}
-function hideSync() { clearTimeout(syncTimer); document.getElementById('syncBadge').classList.remove('show'); }
-
-async function pushAssign(key, arr) {
-  showSync('busy', '同步雲端中…');
-  try {
-    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: key, staff: arr }) });
-    if (!r.ok) throw 0; const j = await r.json(); if (!j.ok) throw 0;
-    showSync('ok', '已同步 ✓', 1500);
-  } catch { showSync('err', '同步失敗（點此重試）'); }
-}
-
-function mergeRemoteAssign(remote) {
-  if (!remote || typeof remote !== 'object') return;
-  const clean = {};
-  for (const k of Object.keys(remote)) { const v = remote[k]; if (Array.isArray(v) && v.length) clean[k] = v.map(str); }
-  assignments = clean; saveStore(assignments);
-}
+let events = [], assignments = JSON.parse(localStorage.getItem('dispatch.assign.v1') || '{}');
+let customStaff = JSON.parse(localStorage.getItem('dispatch.staff.custom.v1') || '[]');
+let tab = 'daily', offset = 1, calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1), calSelected = toYMD(new Date());
+let rentedOpen = false, copyText = '', sheetKey = null, sheetSelected = [], searchQuery = '', allLoaded = false, allLoading = false;
 
 const $app = document.getElementById('app'), $refresh = document.getElementById('refreshBtn'), $segThumb = document.getElementById('segThumb');
-const $segWrap = document.getElementById('segWrap'), $searchBox = document.getElementById('searchBox'), $searchInput = document.getElementById('searchInput'), $searchStatus = document.getElementById('searchStatus');
-
-function setSearchStatus(html, err) { $searchStatus.innerHTML = html; $searchStatus.classList.toggle('show', !!html); $searchStatus.classList.toggle('err', !!err); }
-
-const ICO = {
-  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
-  drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
-  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
-  down: '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
-  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
-  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
-};
+const $segWrap = document.getElementById('segWrap'), $searchBox = document.getElementById('searchBox'), $searchInput = document.getElementById('searchInput');
+function showSync(cls, text, hide) { const el = document.getElementById('syncBadge'); el.className = `sync-badge show ${cls}`; el.textContent = text; if (hide) setTimeout(() => el.classList.remove('show'), hide); }
+async function setAssign(key, arr) {
+  const clean = arr.map(s => s.trim()).filter(Boolean);
+  if (clean.length) assignments[key] = clean; else delete assignments[key];
+  localStorage.setItem('dispatch.assign.v1', JSON.stringify(assignments));
+  showSync('', '同步中…');
+  try {
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, staff: clean }) });
+    const j = await r.json(); if (!j.ok) throw 0; showSync('ok', '已同步 ✓', 1400);
+  } catch { showSync('err', '同步失敗'); }
+}
 
 function compute(T) {
   const tasks = [], wash = new Set(), rented = [];
@@ -400,201 +246,118 @@ function compute(T) {
     if (e.startYMD < T && e.endYMD > T) rented.push(e);
   }
   tasks.sort((a, b) => a.time.localeCompare(b.time) || (a.type === '交車' ? -1 : 1));
-  rented.sort((a, b) => str(a.endYMD).localeCompare(str(b.endYMD)) || str(a.plate).localeCompare(str(b.plate)));
   return { tasks, wash: [...wash], rented };
 }
 
 function buildCopyText(T, tasks, wash) {
   const lines = [`${fmtShort(T)} 當日行程`];
-  for (const t of tasks) {
-    const names = assignments[keyOf(t)] || [];
-    lines.push(`${t.time} ${t.loc}${t.type} ${str(t.ev.plate)}${names.length ? ` -${names.join('、')}` : ''}`);
-  }
+  for (const t of tasks) { const names = assignments[keyOf(t)] || []; lines.push(`${t.time} ${t.loc}${t.type} ${str(t.ev.plate)}${names.length ? ` -${names.join('、')}` : ''}`); }
   lines.push(`洗/ ${wash.length ? wash.join('/ ') : '無'}`);
   return lines.join('\n');
 }
 
-function normVal(v) { const s = str(v).trim(); return s && s !== '無' ? s : ''; }
-function visitBadgeHtml(e) { const n = Number(e && e.visitCount); return (!n || n <= 1) ? '<span class="visit-badge new">新客</span>' : `<span class="visit-badge old">舊客·第${n}次</span>`; }
-function insClass(s) { if (/不包含|不含|沒有|無保|拒絕|未加購/.test(s)) return 'bad'; if (/包含|有加購|全險|丙式|乙式|甲式|已保|加購/.test(s)) return 'ok'; return 'warn'; }
 function renderDetail(e) {
-  const tel = telHref(e.phone), name = normVal(e.guestName) || normVal(e.customer), nat = normVal(e.nationality);
-  const oid = normVal(e.orderId), ins = normVal(e.insurance), arr = normVal(e.arrFlight), dep = normVal(e.depFlight), code = normVal(e.flightCode);
-  const desc = str(e.description || e.desc).trim(), trackUrl = code ? `https://google.com{encodeURIComponent(code + ' 航班')}` : '';
-  const cell = (label, body) => `<div class="info-cell"><div class="info-label">${label}</div>${body}</div>`;
-  const val = (v, mono) => v ? `<div class="info-value${mono ? ' mono' : ''}">${esc(v)}</div>` : `<div class="info-value dim">未填</div>`;
-  const flightHtml = (kind, title, text) => text ? `<div class="flight-card ${kind}"><div class="flight-body"><div class="flight-title">${title}</div><div class="flight-text">${esc(text)}</div></div>${trackUrl ? `<a class="flight-link" href="${trackUrl}" target="_blank" rel="noopener">查即時動態 ↗</a>` : ''}</div>` : '';
-  return `<div class="detail-card">${tel ? `<a class="call-btn" href="${tel}">📞 撥打 ${esc(e.phone)}</a>` : ''}<div class="info-grid">${cell('顧客姓名', `<div class="name-wrap">${val(name)}${visitBadgeHtml(e)}</div>`)}${cell('國籍', nat ? `<span class="nat-badge">🌏 ${esc(nat)}</span>` : val(''))}${cell('訂單編號', val(oid, true))}${cell('平台保險', ins ? `<span class="pill ${insClass(ins)}">${esc(ins)}</span>` : val(''))}</div>${flightHtml('arr', '✈️ 抵達航班', arr)}${flightHtml('dep', '🛫 回程航班', dep)}<div class="desc${desc ? '' : ' none'}">${desc ? esc(desc) : '無備註'}</div></div>`;
+  const tel = str(e.phone).replace(/[^\d+]/g, ''), n = Number(e.visitCount);
+  const badge = !n || n <= 1 ? '<span class="visit-badge new">新客</span>' : `<span class="visit-badge old">舊客·第${n}次</span>`;
+  const flight = [e.arrFlight, e.depFlight].filter(Boolean).join(' / '), track = e.flightCode ? `https://google.com{encodeURIComponent(e.flightCode + ' 航班')}` : '';
+  return `<div class="detail-card">${tel ? `<a class="call-btn" href="tel:${tel}">📞 撥打 ${esc(e.phone)}</a>` : ''}<div class="info-grid"><div class="info-cell"><div class="info-label">顧客姓名</div><div class="info-value">${esc(e.guestName || e.customer || '未填')} ${badge}</div></div><div class="info-cell"><div class="info-label">國籍</div><div class="info-value">${esc(e.nationality || '未填')}</div></div><div class="info-cell"><div class="info-label">訂單編號</div><div class="info-value">${esc(e.orderId || '未填')}</div></div><div class="info-cell"><div class="info-label">平台保險</div><div class="info-value">${esc(e.insurance || '未填')}</div></div></div>${flight ? `<div class="flight-card"><span>✈️ ${esc(flight)}</span>${track ? `<a class="flight-link" href="${track}" target="_blank">查動態 ↗</a>` : ''}</div>` : ''}<div class="desc">${esc(str(e.description || e.desc).trim() || '無備註')}</div></div>`;
 }
 
 function renderTaskList(tasks) {
   if (!tasks.length) return '<div class="card"><div class="empty">當日無交還車任務</div></div>';
   return `<div class="card">${tasks.map((t, i) => {
-    const k = keyOf(t), names = assignments[k] || [], sub = [t.loc, str(t.ev.plate)].filter(Boolean), cust = str(t.ev.customer || t.ev.guestName).trim();
-    return `<div class="item"><div class="task row" role="button" tabindex="0" aria-expanded="false" aria-controls="det-${i}" data-target="det-${i}">${ICO.down}<span class="tag ${t.type === '交車' ? 'deliver' : 'return'}">${t.type}</span><div class="task-main"><div class="task-top"><span class="task-time">${esc(fmtTime(t.time))}</span>${cust ? `<span class="task-cust">${esc(cust)}</span>` : ''}</div><div class="task-sub">${t.loc ? `<span class="task-loc">${esc(t.loc)}</span>` : ''}${t.ev.plate ? `<span class="task-plate">${esc(t.ev.plate)}</span>` : ''}</div></div><button class="assign-btn${names.length ? ' has' : ''}" type="button" data-key="${esc(k)}" data-sub="${esc(`${fmtTime(t.time)} ${t.type} ${sub.join(' ')}`)}" aria-label="指派人員">${names.length ? esc(names.join('、')) : '+ 指派'}</button></div><div class="detail" id="det-${i}"><div class="detail-inner">${renderDetail(t.ev)}</div></div></div>`;
+    const k = keyOf(t), names = assignments[k] || [], cust = str(t.ev.customer || t.ev.guestName).trim();
+    return `<div class="item"><div class="task row" aria-expanded="false" data-target="det-${i}"><span class="row-chev">▼</span><span class="tag ${t.type === '交車' ? 'deliver' : 'return'}">${t.type}</span><div class="task-main"><div class="task-top"><span class="task-time">${fmtTime(t.time)}</span><span class="task-cust">${esc(cust)}</span></div><div class="task-sub"><span>${esc(t.loc)}</span><span>${esc(t.ev.plate)}</span></div></div><button class="assign-btn${names.length ? ' has' : ''}" type="button" data-key="${esc(k)}" data-sub="${esc(`${fmtTime(t.time)} ${t.type} ${t.loc} ${t.ev.plate}`)}">${names.length ? esc(names.join('、')) : '+ 指派'}</button></div><div class="detail" id="det-${i}"><div class="detail-inner">${renderDetail(t.ev)}</div></div></div>`;
   }).join('')}</div>`;
-}
-
-function renderWash(wash) {
-  return `<div class="card card-pad"><div class="wash-head">${ICO.drop}當日需洗車</div>${wash.length ? `<div class="badges">${wash.map(p => `<span class="badge">${esc(p)}</span>`).join('')}</div>` : '<div class="wash-empty">無需洗車</div>'}</div>`;
-}
-
-function renderRented(rented) {
-  return `<div class="card"><button class="acc-btn" id="accBtn" type="button" aria-expanded="${rentedOpen}" aria-controls="accBody"><span class="acc-title">租賃中車輛（${rented.length} 台）</span>${ICO.chev}</button><div class="acc-body${rentedOpen ? ' open' : ''}" id="accBody"><div class="acc-inner">${rented.length ? rented.map((e, i) => `<div class="rent"><div class="rent-head row" role="button" tabindex="0" aria-expanded="false" aria-controls="rdet-${i}" data-target="rdet-${i}">${ICO.down}<div class="rent-info"><div class="rent-plate">${esc(e.plate || '未填車牌')}</div><div class="rent-row"><span class="k out">交</span><span class="v">${fmtShort(e.startYMD)} ${fmtTime(str(e.startTime))} ${esc(e.pickupLoc)}</span></div><div class="rent-row"><span class="k in">還</span><span class="v">${fmtShort(e.endYMD)} ${fmtTime(str(e.endTime))} ${esc(e.returnLoc)}</span></div></div></div><div class="detail" id="rdet-${i}"><div class="detail-inner">${renderDetail(e)}</div></div></div>`).join('') : '<div class="empty">當日無跨日租賃中車輛</div>'}</div></div></div>`;
 }
 
 function renderDaily() {
   const T = toYMD(addDays(new Date(), offset)), { tasks, wash, rented } = compute(T), hol = HOLIDAYS[T];
   copyText = buildCopyText(T, tasks, wash);
-  const headerHtml = `<div class="card header-card"><div><div class="header-label">調度日期${hol ? `<span class="hol-pill">🎌 ${esc(hol)}</span>` : ''}</div><div class="header-date">${fmtShort(T)} 當日行程</div></div><button class="copy-btn" id="copyBtn" type="button">${ICO.copy}<span>複製</span></button></div>`;
-  const taskSec = `<div class="section-title"><span>交車與還車</span><span class="count">${tasks.length} 筆</span></div>${renderTaskList(tasks)}`;
-  $app.innerHTML = window.innerWidth >= 1024
-    ? `<div class="fade-in desk-split"><div class="desk-left">${taskSec}</div><div class="desk-right">${headerHtml}${renderWash(wash)}${renderRented(rented)}</div></div>`
-    : `<div class="fade-in">${headerHtml}${taskSec}${renderWash(wash)}${renderRented(rented)}</div>`;
+  const headerHtml = `<div class="card header-card"><div><div class="header-label">調度日期 ${hol ? `<span class="hol-pill">🎌 ${esc(hol)}</span>` : ''}</div><div class="header-date">${fmtShort(T)} 當日行程</div></div><button class="copy-btn" id="copyBtn" type="button">📋 複製</button></div>`;
+  const taskSec = `<div class="section-title"><span>交車與還車</span><span>${tasks.length} 筆</span></div>${renderTaskList(tasks)}`;
+  const washSec = `<div class="card card-pad"><div style="font-weight:700">💧 當日需洗車</div>${wash.length ? `<div class="badges">${wash.map(p => `<span class="badge">${esc(p)}</span>`).join('')}</div>` : '<div style="color:var(--text-2);margin-top:8px">無需洗車</div>'}</div>`;
+  const rentSec = `<div class="card"><button class="acc-btn" id="accBtn" type="button" aria-expanded="${rentedOpen}"><span>租賃中車輛（${rented.length} 台）</span><span>▶</span></button><div class="acc-body${rentedOpen ? ' open' : ''}" id="accBody"><div class="acc-inner">${rented.length ? rented.map(e => `<div class="rent"><div class="rent-plate">${esc(e.plate)}</div><div class="rent-row"><span class="k out">交</span><span>${fmtShort(e.startYMD)} ${fmtTime(e.startTime)} ${esc(e.pickupLoc)}</span></div><div class="rent-row"><span class="k in">還</span><span>${fmtShort(e.endYMD)} ${fmtTime(e.endTime)} ${esc(e.returnLoc)}</span></div></div>`).join('') : '<div class="empty">無跨日租賃中車輛</div>'}</div></div></div>`;
+  $app.innerHTML = window.innerWidth >= 1024 ? `<div class="desk-split"><div>${taskSec}</div><div class="desk-right">${headerHtml}${washSec}${rentSec}</div></div>` : `${headerHtml}${taskSec}${washSec}${rentSec}`;
 }
-
 function renderCalendar() {
   const y = calMonth.getFullYear(), m = calMonth.getMonth(), firstDow = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), today = toYMD(new Date());
-  const deliverSet = new Set(), returnSet = new Set();
-  for (const e of events) { if (e.startYMD) deliverSet.add(e.startYMD); if (e.endYMD) returnSet.add(e.endYMD); }
-  let cells = '';
-  for (let i = 0; i < firstDow; i++) cells += '<div class="day empty"></div>';
+  const dSet = new Set(events.map(e => e.startYMD)), rSet = new Set(events.map(e => e.endYMD));
+  let cells = '<div></div>'.repeat(firstDow);
   for (let d = 1; d <= days; d++) {
     const ymd = `${y}-${pad(m + 1)}-${pad(d)}`, hol = HOLIDAYS[ymd];
     const cls = ['day', ymd === today && 'today', ymd === calSelected && 'sel', hol && 'holiday'].filter(Boolean).join(' ');
-    cells += `<button class="${cls}" type="button" data-date="${ymd}"${hol ? ` title="${esc(hol)}"` : ''}><span class="num">${d}</span><span class="dots">${deliverSet.has(ymd) ? '<i class="dot b"></i>' : ''}${returnSet.has(ymd) ? '<i class="dot o"></i>' : ''}</span></button>`;
+    cells += `<button class="${cls}" type="button" data-date="${ymd}"><span class="num">${d}</span><span class="dots">${dSet.has(ymd) ? '<i class="dot b"></i>' : ''}${rSet.has(ymd) ? '<i class="dot o"></i>' : ''}</span></button>`;
   }
-  const { tasks, wash } = compute(calSelected), calHol = HOLIDAYS[calSelected];
+  const { tasks, wash } = compute(calSelected);
   copyText = buildCopyText(calSelected, tasks, wash);
-  const calBox = `<div class="card cal" id="cal"><div class="cal-head"><div class="cal-title">${y}年 ${m + 1}月</div><div class="cal-actions"><button class="cal-today" type="button" id="calToday">今天</button><button class="cal-nav" type="button" id="calPrev">${ICO.prev}</button><button class="cal-nav" type="button" id="calNext">${ICO.next}</button></div></div><div class="cal-week">${WEEK.map(w => `<span>${w}</span>`).join('')}</div><div class="cal-grid">${cells}</div><div class="cal-legend"><span><i class="dot b"></i>交車</span><span><i class="dot o"></i>還車</span><span><i class="hol-box"></i>國定假日</span></div></div>`;
-  const dayBox = `<div><div class="card header-card"><div><div class="header-label">點選日期${calHol ? `<span class="hol-pill">🎌 ${esc(calHol)}</span>` : ''}</div><div class="header-date">${fmtShort(calSelected)} 當日行程</div></div><button class="copy-btn" id="copyBtn" type="button">${ICO.copy}<span>複製</span></button></div><div class="section-title"><span>交車與還車</span><span class="count">${tasks.length} 筆</span></div>${renderTaskList(tasks)}${renderWash(wash)}</div>`;
-  $app.innerHTML = `<div class="fade-in cal-layout">${calBox}${dayBox}</div>`;
-}
-function updateSearchStatus() {
-  if (!searchQuery.trim()) { setSearchStatus(''); return; }
-  if (allLoading) setSearchStatus('<span class="mini-spin"></span>正在載入 2023 至今全部歷史紀錄…');
-  else if (allFailed) setSearchStatus('全部紀錄載入失敗（點此重試）', true);
-  else if (allLoaded) setSearchStatus(`已載入全部 ${events.length} 筆歷史紀錄`);
-  else setSearchStatus('');
-}
-
-async function ensureAllEvents() {
-  if (allLoaded || allLoading) return;
-  allLoading = true; allFailed = false; updateSearchStatus();
-  try {
-    const r = await fetch(`${API_URL}?mode=all`, { cache: 'no-store' }); if (!r.ok) throw 0;
-    const data = await r.json(); events = Array.isArray(data) ? data : (data.events || []);
-    if (!Array.isArray(data) && data.assignments) mergeRemoteAssign(data.assignments);
-    allLoaded = true; saveCache(events, 'all');
-  } catch { allFailed = true; }
-  finally { allLoading = false; updateSearchStatus(); if (searchQuery.trim()) renderSearch(); }
-}
-
-function norm(s) { return str(s).toLowerCase().replace(/[\s\-]/g, ''); }
-function digits(s) { return str(s).replace(/\D/g, ''); }
-function matchesEvent(e, kw) {
-  const q = norm(kw); if (!q) return false;
-  const hay = norm([e.guestName, e.customer, e.phone, e.plate, e.orderId, e.title, e.pickupLoc, e.returnLoc, e.nationality, e.arrFlight, e.depFlight, e.description, e.desc].join(' '));
-  if (hay.includes(q)) return true;
-  const qd = digits(kw); return qd.length >= 4 && digits(e.phone).includes(qd);
-}
-function relLabel(e) {
-  const today = toYMD(new Date());
-  if (e.startYMD <= today && e.endYMD >= today) return '進行中';
-  if (e.startYMD > today) { const d = Math.round((fromYMD(e.startYMD) - fromYMD(today)) / 86400000); return d === 1 ? '明天' : `${d} 天後`; }
-  const d = Math.round((fromYMD(today) - fromYMD(e.endYMD)) / 86400000); return d <= 0 ? '今天結束' : `${d} 天前`;
-}
-function fmtRange(e) {
-  const s = fromYMD(e.startYMD), ed = fromYMD(e.endYMD);
-  return `${s.getFullYear()}/${s.getMonth() + 1}/${s.getDate()} ${fmtTime(str(e.startTime))} → ${s.getFullYear() === ed.getFullYear() ? `${ed.getMonth() + 1}/${ed.getDate()}` : `${ed.getFullYear()}/${ed.getMonth() + 1}/${ed.getDate()}`} ${fmtTime(str(e.endTime))}`;
+  const calBox = `<div class="card cal" id="cal"><div class="cal-head"><div class="cal-title">${y}年 ${m + 1}月</div><div class="cal-actions"><button class="cal-today" id="calToday" type="button">今天</button><button class="cal-nav" id="calPrev" type="button">◀</button><button class="cal-nav" id="calNext" type="button">▶</button></div></div><div class="cal-week">${WEEK.map(w => `<span>${w}</span>`).join('')}</div><div class="cal-grid">${cells}</div></div>`;
+  const dayBox = `<div><div class="card header-card"><div><div class="header-label">點選日期</div><div class="header-date">${fmtShort(calSelected)} 當日行程</div></div><button class="copy-btn" id="copyBtn" type="button">📋 複製</button></div>${renderTaskList(tasks)}</div>`;
+  $app.innerHTML = `<div class="cal-layout">${calBox}${dayBox}</div>`;
 }
 
 function renderSearch() {
-  const kw = searchQuery.trim(), hits = events.filter(e => matchesEvent(e, kw)).sort((a, b) => str(b.startYMD).localeCompare(str(a.startYMD)) || str(b.startTime).localeCompare(str(a.startTime)));
-  const scopeNote = allLoaded ? `已搜尋 2023 至今全部 ${events.length} 筆紀錄` : allLoading ? '先顯示近期紀錄，2023 至今全部紀錄載入中…' : '目前僅搜尋近期紀錄 · <button class="retry-all" type="button" style="padding:4px 10px;font-size:12px">載入全部歷史</button>';
-  if (!hits.length) { $app.innerHTML = `<div class="fade-in"><div class="card"><div class="empty">${allLoading ? '正在載入 2023 至今全部紀錄，請稍候…' : `找不到「${esc(kw)}」的相關紀錄`}</div></div><div class="search-note">${scopeNote}</div></div>`; return; }
-  $app.innerHTML = `<div class="fade-in"><div class="search-count">找到 ${hits.length} 筆紀錄</div><div class="search-grid">${hits.map((e, i) => {
-    const name = normVal(e.guestName) || normVal(e.customer), locs = [str(e.pickupLoc), str(e.returnLoc)].filter(Boolean);
-    const route = locs.length === 2 && locs[0] !== locs[1] ? `${locs[0]} → ${locs[1]}` : (locs[0] || ''), sub = [route, normVal(e.nationality), normVal(e.orderId)].filter(Boolean).join(' · ');
-    return `<div class="card"><div class="item hist"><div class="task row" role="button" tabindex="0" aria-expanded="false" aria-controls="sdet-${i}" data-target="sdet-${i}">${ICO.down}<div class="task-main"><div class="hist-top"><span class="hist-range">${esc(fmtRange(e))}</span><span class="rel-tag">${esc(relLabel(e))}</span>${visitBadgeHtml(e)}</div><div class="hist-line"><span class="hist-plate">${esc(e.plate || '未填車牌')}</span>${name ? `<span class="hist-guest">${esc(name)}</span>` : ''}</div>${sub ? `<div class="task-cust">${esc(sub)}</div>` : ''}</div></div><div class="detail" id="sdet-${i}"><div class="detail-inner">${renderDetail(e)}</div></div></div></div>`;
-  }).join('')}</div><div class="search-note">${scopeNote}</div></div>`;
+  const kw = searchQuery.trim().toLowerCase();
+  const hits = events.filter(e => [e.guestName, e.customer, e.phone, e.plate, e.orderId, e.title, e.pickupLoc, e.returnLoc, e.desc].join(' ').toLowerCase().includes(kw)).sort((a, b) => str(b.startYMD).localeCompare(str(a.startYMD)));
+  if (!hits.length) { $app.innerHTML = `<div class="card"><div class="empty">${allLoading ? '正在載入 2023 至今全部紀錄…' : `找不到「${esc(searchQuery)}」`}</div></div>`; return; }
+  $app.innerHTML = `<div class="section-title"><span>找到 ${hits.length} 筆紀錄</span></div>` + hits.map((e, i) => `<div class="card"><div class="task row" aria-expanded="false" data-target="sdet-${i}"><span class="row-chev">▼</span><div class="task-main"><div style="font-size:13px;color:var(--text-2)">${e.startYMD} → ${e.endYMD}</div><div class="task-sub"><span>${esc(e.plate)}</span><span>${esc(e.guestName || e.customer)}</span></div></div></div><div class="detail" id="sdet-${i}"><div class="detail-inner">${renderDetail(e)}</div></div></div>`).join('');
 }
+
 function render() {
   const searching = searchQuery.trim().length > 0;
   $segWrap.style.display = !searching && tab === 'daily' ? '' : 'none';
-  document.querySelectorAll('.tab-btn, .desk-tab').forEach(b => b.setAttribute('aria-selected', String(!searching && b.dataset.tab === tab)));
-  updateSearchStatus();
+  document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(!searching && b.dataset.tab === tab)));
   if (searching) { renderSearch(); return; }
   if (tab === 'daily') renderDaily(); else renderCalendar();
 }
 
-let toastTimer = null;
-function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800); }
-async function copySchedule(btn) {
-  let ok = false; try { await navigator.clipboard.writeText(copyText); ok = true; } catch {}
-  if (!ok) { const ta = document.createElement('textarea'); ta.value = copyText; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch {} ta.remove(); }
-  if (!ok) { toast('複製失敗'); return; }
-  btn.classList.add('done'); btn.innerHTML = `${ICO.check}<span>已複製</span>`; toast('已複製到剪貼簿');
-  setTimeout(() => { btn.classList.remove('done'); btn.innerHTML = `${ICO.copy}<span>複製</span>`; }, 1800);
-}
-
-const $sheet = document.getElementById('sheet'), $backdrop = document.getElementById('sheetBackdrop'), $chips = document.getElementById('sheetChips'), $custom = document.getElementById('customInput');
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1800); }
 function renderChips() {
-  const all = [...STAFF, ...customStaff.filter(n => !STAFF.includes(n))];
-  for (const n of sheetSelected) if (!all.includes(n)) all.push(n);
-  $chips.innerHTML = all.map(n => `<button class="chip${sheetSelected.includes(n) ? ' on' : ''}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  const all = [...STAFF, ...customStaff.filter(n => !STAFF.includes(n)), ...sheetSelected.filter(n => !STAFF.includes(n) && !customStaff.includes(n))];
+  document.getElementById('sheetChips').innerHTML = all.map(n => `<button class="chip${sheetSelected.includes(n) ? ' on' : ''}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join('');
 }
-function openSheet(key, sub) { sheetKey = key; sheetSelected = [...(assignments[key] || [])]; document.getElementById('sheetSub').textContent = sub; $custom.value = ''; renderChips(); $backdrop.classList.add('show'); $sheet.classList.add('show'); }
-function closeSheet(save) { if (save && sheetKey) { setAssign(sheetKey, sheetSelected); render(); toast(sheetSelected.length ? `已指派：${sheetSelected.join('、')}` : '已清除指派'); } sheetKey = null; $backdrop.classList.remove('show'); $sheet.classList.remove('show'); }
-function addCustom() { const v = $custom.value.trim(); if (!v) return; if (!STAFF.includes(v) && !customStaff.includes(v)) { customStaff.push(v); saveCustom(customStaff); } if (!sheetSelected.includes(v)) sheetSelected.push(v); $custom.value = ''; renderChips(); }
 
-$chips.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const n = c.dataset.name, i = sheetSelected.indexOf(n); if (i >= 0) sheetSelected.splice(i, 1); else sheetSelected.push(n); renderChips(); });
-document.getElementById('customAdd').addEventListener('click', addCustom);
-$custom.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } });
-document.getElementById('sheetClear').addEventListener('click', () => { sheetSelected = []; renderChips(); });
-document.getElementById('sheetDone').addEventListener('click', () => closeSheet(true));
-$backdrop.addEventListener('click', () => closeSheet(false));
-
-function toggleRow(row) { const el = document.getElementById(row.dataset.target); if (el) row.setAttribute('aria-expanded', String(el.classList.toggle('open'))); }
-$app.addEventListener('click', e => {
+$app.addEventListener('click', async e => {
   if (e.target.closest('a')) return;
-  const assign = e.target.closest('.assign-btn'); if (assign) { openSheet(assign.dataset.key, assign.dataset.sub); return; }
-  const copy = e.target.closest('#copyBtn'); if (copy) { copySchedule(copy); return; }
-  const acc = e.target.closest('#accBtn'); if (acc) { rentedOpen = !rentedOpen; acc.setAttribute('aria-expanded', String(rentedOpen)); document.getElementById('accBody').classList.toggle('open', rentedOpen); return; }
+  const assign = e.target.closest('.assign-btn');
+  if (assign) { sheetKey = assign.dataset.key; sheetSelected = [...(assignments[sheetKey] || [])]; document.getElementById('sheetSub').textContent = assign.dataset.sub; renderChips(); document.getElementById('sheetBackdrop').classList.add('show'); document.getElementById('sheet').classList.add('show'); return; }
+  const copy = e.target.closest('#copyBtn');
+  if (copy) { await navigator.clipboard.writeText(copyText); copy.classList.add('done'); copy.textContent = '✓ 已複製'; toast('已複製到剪貼簿'); setTimeout(() => { copy.classList.remove('done'); copy.textContent = '📋 複製'; }, 1800); return; }
+  if (e.target.closest('#accBtn')) { rentedOpen = !rentedOpen; renderDaily(); return; }
   const day = e.target.closest('.day[data-date]'); if (day) { calSelected = day.dataset.date; renderCalendar(); return; }
   if (e.target.closest('#calToday')) { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSelected = toYMD(t); renderCalendar(); return; }
   if (e.target.closest('#calPrev')) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCalendar(); return; }
   if (e.target.closest('#calNext')) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCalendar(); return; }
   if (e.target.closest('.retry')) { load(false); return; }
-  if (e.target.closest('.retry-all')) { allFailed = false; ensureAllEvents(); return; }
-  const row = e.target.closest('.row[data-target]'); if (row) toggleRow(row);
+  const row = e.target.closest('.row[data-target]');
+  if (row) { const el = document.getElementById(row.dataset.target); if (el) row.setAttribute('aria-expanded', String(el.classList.toggle('open'))); }
 });
 
-$segWrap.addEventListener('click', e => { const btn = e.target.closest('.seg-btn'); if (!btn) return; offset = Number(btn.dataset.offset); $segThumb.style.transform = `translateX(${offset * 100}%)`; $segWrap.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn))); renderDaily(); });
-document.addEventListener('click', e => { const btn = e.target.closest('.tab-btn, .desk-tab'); if (!btn) return; tab = btn.dataset.tab; if (searchQuery) { searchQuery = ''; $searchInput.value = ''; $searchBox.classList.remove('has'); } render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-$searchInput.addEventListener('input', () => { searchQuery = $searchInput.value; $searchBox.classList.toggle('has', searchQuery.length > 0); clearTimeout(searchTimer); searchTimer = setTimeout(() => { render(); if (searchQuery.trim()) ensureAllEvents(); }, 150); });
-document.getElementById('searchClear').addEventListener('click', () => { clearTimeout(searchTimer); searchQuery = ''; $searchInput.value = ''; $searchBox.classList.remove('has'); render(); $searchInput.focus(); });
-$searchStatus.addEventListener('click', () => { if (allFailed) { allFailed = false; ensureAllEvents(); } });
-document.getElementById('syncBadge').addEventListener('click', () => { if (document.getElementById('syncBadge').classList.contains('err')) { hideSync(); load(true); } });
+document.getElementById('sheetChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const n = c.dataset.name, i = sheetSelected.indexOf(n); if (i >= 0) sheetSelected.splice(i, 1); else sheetSelected.push(n); renderChips(); });
+document.getElementById('customAdd').addEventListener('click', () => { const v = document.getElementById('customInput').value.trim(); if (!v) return; if (!STAFF.includes(v) && !customStaff.includes(v)) { customStaff.push(v); localStorage.setItem('dispatch.staff.custom.v1', JSON.stringify(customStaff)); } if (!sheetSelected.includes(v)) sheetSelected.push(v); document.getElementById('customInput').value = ''; renderChips(); });
+document.getElementById('sheetClear').addEventListener('click', () => { sheetSelected = []; renderChips(); });
+document.getElementById('sheetDone').addEventListener('click', () => { if (sheetKey) { setAssign(sheetKey, sheetSelected); render(); toast('已更新指派'); } sheetKey = null; document.getElementById('sheetBackdrop').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); });
+document.getElementById('sheetBackdrop').addEventListener('click', () => { sheetKey = null; document.getElementById('sheetBackdrop').classList.remove('show'); document.getElementById('sheet').classList.remove('show'); });
+$segWrap.addEventListener('click', e => { const b = e.target.closest('.seg-btn'); if (!b) return; offset = Number(b.dataset.offset); $segThumb.style.transform = `translateX(${offset * 100}%)`; renderDaily(); });
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; searchQuery = ''; $searchInput.value = ''; $searchBox.classList.remove('has'); render(); }));
+$searchInput.addEventListener('input', async () => { searchQuery = $searchInput.value; $searchBox.classList.toggle('has', searchQuery.length > 0); render(); if (searchQuery.trim() && !allLoaded && !allLoading) { allLoading = true; try { const r = await fetch(`${API_URL}?mode=all`); const d = await r.json(); events = d.events || []; allLoaded = true; } catch {} finally { allLoading = false; if (searchQuery.trim()) renderSearch(); } } });
+document.getElementById('searchClear').addEventListener('click', () => { searchQuery = ''; $searchInput.value = ''; $searchBox.classList.remove('has'); render(); });
 $refresh.addEventListener('click', () => load(true));
 
 async function load(spin) {
   if (spin) $refresh.classList.add('spinning');
-  if (!events.length) $app.innerHTML = '<div class="loading"><div class="spinner"></div><span>載入排程中…</span></div>';
+  if (!events.length) $app.innerHTML = '<div class="loading">載入排程中…</div>';
   try {
-    const r = await fetch(API_URL, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const data = await r.json(); events = Array.isArray(data) ? data : (data.events || []);
-    if (!Array.isArray(data) && data.assignments) mergeRemoteAssign(data.assignments);
-    saveCache(events, 'recent'); render(); if (spin) toast('已更新');
-    if (allLoaded || searchQuery.trim()) { allLoaded = false; ensureAllEvents(); }
-  } catch { if (!events.length) $app.innerHTML = '<div class="card error"><p>無法連線至資料來源，請檢查網路後重試。</p><button class="retry" type="button">重新載入</button></div>'; else if (spin) toast('更新失敗，顯示快取資料'); }
+    const r = await fetch(API_URL, { cache: 'no-store' }); if (!r.ok) throw 0;
+    const d = await r.json(); events = d.events || [];
+    if (d.assignments) { assignments = d.assignments; localStorage.setItem('dispatch.assign.v1', JSON.stringify(assignments)); }
+    render(); if (spin) toast('已更新');
+  } catch { $app.innerHTML = '<div class="card error"><p>無法連線至資料來源，請檢查網路後重試。</p><button class="retry" type="button">重新載入</button></div>'; }
   finally { $refresh.classList.remove('spinning'); }
 }
 
-let lastWidthIsDesktop = window.innerWidth >= 1024;
-window.addEventListener('resize', () => { const nowDesktop = window.innerWidth >= 1024; if (nowDesktop !== lastWidthIsDesktop) { lastWidthIsDesktop = nowDesktop; if (events.length) render(); } });
+window.addEventListener('resize', () => { if (events.length) render(); });
 $segThumb.style.transform = `translateX(${offset * 100}%)`;
-const cached = loadCache(); if (cached && cached.events.length) { events = cached.events; if (cached.scope === 'all') allLoaded = true; render(); }
 load(false);
 </script>
 </body>
