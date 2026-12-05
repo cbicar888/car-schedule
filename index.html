@@ -71,6 +71,13 @@
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 
   .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
+  .daily-layout { display: flex; flex-direction: column; }
+  .daily-main, .daily-side { display: contents; }
+  .daily-layout .header-card { order: 0; }
+  .daily-layout .section-title { order: 1; }
+  .daily-main > .card { order: 2; }
+  .daily-side > .daily-wash { order: 3; }
+  .daily-side > .daily-rent { order: 4; }
 
   /* Brand watermark */
   .watermark-img {
@@ -559,25 +566,16 @@
 
     .wrap { max-width: 1320px; padding: 0 24px; }
     #app { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 0 22px; align-items: start; }
-    #app > .header-card { grid-column: 2; grid-row: 1; position: sticky; top: 142px; z-index: 3; }
-    #app > .section-title { grid-column: 1; grid-row: 1; align-self: end; }
-    #app > .card:not(.header-card):not(.cal):has(.item) { grid-column: 1; grid-row: 2; }
-    #app > .card:not(.header-card):not(.cal):has(.wash-head) { grid-column: 2; grid-row: 2; position: sticky; top: 252px; }
-    #app > .card:has(.acc-btn) { grid-column: 2; grid-row: 3; position: sticky; top: 360px; }
+    .daily-layout { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: 0 22px; align-items: start; }
+    .daily-main { display: block; grid-column: 1; min-width: 0; }
+    .daily-side { display: flex; flex-direction: column; grid-column: 2; min-width: 0; position: sticky; top: 142px; align-self: start; }
+    .daily-layout .header-card, .daily-layout .section-title, .daily-main > .card, .daily-side > .daily-wash, .daily-side > .daily-rent { position: static; grid-row: auto; align-self: auto; }
 
     #app:has(> #cal) { grid-template-columns: 420px minmax(0, 1fr); gap: 0 24px; }
     #cal { grid-column: 1; grid-row: 1; position: sticky; top: 142px; z-index: 2; }
-    #dayPane { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 0 18px; align-items: start; }
-    #dayPane > .header-card { grid-column: 2; grid-row: 1; position: sticky; top: 142px; z-index: 3; }
-    #dayPane > .section-title { grid-column: 1; grid-row: 1; align-self: end; }
-    #dayPane > .card:not(.header-card):has(.item) { grid-column: 1; grid-row: 2; }
-    #dayPane > .card:has(.wash-head) { grid-column: 2; grid-row: 2; position: sticky; top: 252px; }
-    #dayPane > .card:has(.acc-btn) { grid-column: 2; grid-row: 3; position: sticky; top: 360px; }
-    #app:has(> #cal) > #dayPane > .section-title { display: none; }
-    #app:has(> #cal) > #dayPane > .card:not(.header-card):has(.item) { grid-column: 1; grid-row: 1 / span 2; margin-top: 14px; }
-    #app:has(> #cal) > #dayPane > .header-card { grid-column: 2; grid-row: 1; }
-    #app:has(> #cal) > #dayPane > .card:has(.wash-head) { grid-column: 2; grid-row: 2; }
-    #app:has(> #cal) > #dayPane > .card:has(.acc-btn) { grid-column: 2; grid-row: 3; }
+    #dayPane { grid-column: 2; grid-row: 1; min-width: 0; }
+    #dayPane .daily-layout { grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 0 18px; }
+    #dayPane .daily-side { top: 142px; }
 
     #app > .search-count { grid-column: 1 / -1; }
     #app > .card:has(.hist) {
@@ -971,8 +969,13 @@
   function dayViewHTML(T) {
     state.currentT = T;
     var d = computeDay(T);
-    var html = '';
+    var html = '<div class="daily-layout"><div class="daily-main">';
 
+    html += '<div class="section-title"><span>交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>';
+    html += '<section class="card fade-in">' +
+      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
+
+    html += '</div><div class="daily-side">';
     html += '<section class="card card-pad header-card fade-in">' +
       '<div><div class="header-label">調度日期<span id="holSlot">' + holPillHTML(T) + '</span></div><div class="header-date">' + esc(headerFor(T)) + '</div></div>' +
       '<button class="copy-btn" id="copyBtn" type="button">' +
@@ -980,18 +983,14 @@
         '<span id="copyLabel">複製清單</span></button>' +
     '</section>';
 
-    html += '<div class="section-title"><span>交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>';
-    html += '<section class="card fade-in">' +
-      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
-
-    html += '<section class="card card-pad fade-in">' +
+    html += '<section class="card card-pad fade-in daily-wash">' +
       '<div class="wash-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z"/></svg>洗車清單</div>' +
       (d.wash.length
         ? '<div class="badges">' + d.wash.map(function (p) { return '<span class="badge">' + esc(p) + '</span>'; }).join('') + '</div>'
         : '<div class="wash-empty">無需洗車</div>') +
     '</section>';
 
-    html += '<section class="card fade-in">' +
+    html += '<section class="card fade-in daily-rent">' +
       '<button class="acc-btn" type="button" aria-expanded="' + state.accOpen + '">' +
         '<span class="acc-title">租賃中車輛（共 ' + d.rent.length + ' 台）</span>' +
         '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
@@ -1001,10 +1000,10 @@
       '</div></div>' +
     '</section>';
 
-    return html;
+    return html + '</div></div>';
   }
 
-  /* ---------- 國定假日（行政院人事行政總處辦公日曆）---------- */
+    /* ---------- 國定假日（行政院人事行政總處辦公日曆）---------- */
   // 保底資料（2026、2027）：API 還沒載入或離線時也能立刻顯示
   var HOL_FALLBACK = {
     2026: [['01-01', '01-01', '元旦'], ['02-14', '02-22', '春節'], ['02-27', '03-01', '和平紀念日'],
