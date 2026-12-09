@@ -178,8 +178,8 @@
   }
   .card-pad { padding: 18px; }
 
-  .header-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 18px 16px; }
-  .header-card > div:first-child { min-width: 0; }
+  .header-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 18px 16px; }
+  .header-card > div:first-child { min-width: 0; flex: 1 1 auto; }
   .header-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
   .header-date {
     font-size: clamp(16px, 4.8vw, 20px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
@@ -529,6 +529,9 @@
     border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
     animation: spin .8s linear infinite;
   }
+
+  #dayPane .header-date { font-size: 18px; }
+  #dayPane .copy-btn { padding: 9px 12px; font-size: 14px; }
 
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
