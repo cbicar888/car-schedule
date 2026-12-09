@@ -98,10 +98,14 @@
   /* Top bar */
   .topbar {
     position: sticky; top: 0; z-index: 20;
+    padding-top: env(safe-area-inset-top);
+  }
+  /* 毛玻璃要放在偽元素上：直接加在 .topbar 會讓裡面 fixed 的底部分頁列改為貼著頂欄，蓋住搜尋與日期切換 */
+  .topbar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
     background: var(--bar-bg);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
-    padding-top: env(safe-area-inset-top);
   }
   .topbar-inner { max-width: 520px; margin: 0 auto; padding: 10px 16px 12px; }
   .title-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
