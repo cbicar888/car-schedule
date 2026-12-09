@@ -698,6 +698,21 @@
   var reqId = 0;
   var toastTimer = null;
 
+  /* ---------- 員工通行碼 ---------- */
+  var PIN = '';
+  try { PIN = localStorage.getItem('cbi_pin') || ''; } catch (e) {}
+  function apiUrl(query) {
+    var q = [query, PIN ? 'pin=' + encodeURIComponent(PIN) : ''].filter(Boolean).join('&');
+    return API_URL + (q ? '?' + q : '');
+  }
+  function askPin() {
+    var v = window.prompt('請輸入員工通行碼：');
+    if (!v || !v.trim()) return false;
+    PIN = v.trim();
+    try { localStorage.setItem('cbi_pin', PIN); } catch (e) {}
+    return true;
+  }
+
   /* ---------- 工具 ---------- */
   function esc(v) {
     return String(v == null ? '' : v)
@@ -789,11 +804,18 @@
     delete failed[key];
     showSync('busy', '同步中...');
 
-    fetch(API_URL, { method: 'POST', body: JSON.stringify({ key: key, staff: arr }) })
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ key: key, staff: arr, pin: PIN }) })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
       })
-      .catch(function () { failed[key] = arr; })
+      .then(function (data) {
+        if (!data || !data.ok) throw new Error((data && (data.error || data.msg)) || '儲存失敗');
+      })
+      .catch(function (err) {
+        failed[key] = arr;
+        if (err && err.message === 'AUTH') askPin();
+      })
       .then(function () {
         pending[key]--;
         if (!pending[key]) delete pending[key];
@@ -1172,6 +1194,11 @@
   }
 
   /* ---------- 載入資料 ---------- */
+  // 標記「取消」的訂單不列入交還車、洗車、租賃中（歷史搜尋仍查得到）
+  function notCancelled(e) {
+    return !e.cancelled && !/取消/.test([e.plate, e.pickupLoc, e.customer].join(' '));
+  }
+
   function load(silent) {
     var myId = ++reqId;
     refreshBtn.classList.add('spinning');
@@ -1179,7 +1206,7 @@
     var quiet = silent && state.events;
     if (!quiet && !state.query.trim()) renderLoading();
 
-    fetch(API_URL)
+    fetch(apiUrl(''))
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -1187,7 +1214,7 @@
       .then(function (data) {
         if (myId !== reqId) return;
         if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
-        state.events = data.events;
+        state.events = data.events.filter(notCancelled);
 
         var cloud = (data.assignments && typeof data.assignments === 'object') ? data.assignments : {};
         var merged = {};
@@ -1202,6 +1229,11 @@
       })
       .catch(function (err) {
         if (myId !== reqId) return;
+        if (err && err.message === 'AUTH') {
+          if (askPin()) setTimeout(function () { load(silent); }, 0);
+          else renderError('需要員工通行碼才能查看');
+          return;
+        }
         if (quiet || state.query.trim()) showToast('更新失敗');
         else renderError('載入失敗：' + (err && err.message ? err.message : '網路異常'));
       })
@@ -1450,7 +1482,7 @@
     state.allError = false;
     showSearchStatus('loading');
 
-    fetch(API_URL + '?mode=all')
+    fetch(apiUrl('mode=all'))
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -1470,8 +1502,9 @@
         clearTimeout(searchTimer);
         if (state.query.trim()) render();
       })
-      .catch(function () {
+      .catch(function (err) {
         if (my !== allReq) return;
+        if (err && err.message === 'AUTH' && askPin()) { loadAll(); return; }
         state.allLoading = false;
         state.allError = true;
         showSearchStatus('err');
@@ -1625,4 +1658,3 @@
 </script>
 </body>
 </html>
-
