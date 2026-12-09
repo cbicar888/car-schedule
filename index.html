@@ -149,7 +149,8 @@
     border-top: 0.5px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .tabbar-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; }
+  .tabbar-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  a.tab-btn { text-decoration: none; }
   .tab-btn {
     display: flex; flex-direction: column; align-items: center; gap: 2px;
     padding: 8px 0 7px; color: var(--text-3); transition: color .2s ease, transform .15s ease;
@@ -634,6 +635,9 @@
     <button class="tab-btn" type="button" role="tab" data-tab="cal" aria-selected="false">
       <span class="tab-ico">📅</span><span class="tab-lbl">月曆總覽</span>
     </button>
+    <a class="tab-btn" href="../price/" onclick="event.preventDefault(); location.href = this.href">
+      <span class="tab-ico">💲</span><span class="tab-lbl">租車報價</span>
+    </a>
   </div>
 </nav>
   </div>
@@ -677,7 +681,7 @@
   var segWrap = document.getElementById('segWrap');
   var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
   var segThumb = document.getElementById('segThumb');
-  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn[data-tab]'));
   var toastEl = document.getElementById('toast');
 
   var now0 = new Date();
@@ -1655,6 +1659,7 @@
   });
 
   /* ---------- 啟動 ---------- */
+  if (/[?&]tab=cal\b/.test(location.search)) state.tab = 'cal';   // 從報價頁點「月曆總覽」過來
   updateSegment();
   updateTabs();
   load();
