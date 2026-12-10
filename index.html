@@ -944,8 +944,9 @@
     }
     if (!items.length) return '';
     return items.map(function (it, i) {
-      var link = (code && i === 0)
-        ? '<a class="flight-link" href="https://www.google.com/search?q=' + encodeURIComponent(code) +
+      var m = it.text.match(/([A-Za-z]{2})\s*(\d{2,4})/), c = m ? (m[1] + m[2]).toUpperCase() : (i === 0 ? code : '');
+      var link = c
+        ? '<a class="flight-link" href="https://www.google.com/search?q=' + encodeURIComponent(c) +
           '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">查即時動態 ↗</a>'
         : '';
       return '<div class="flight-card ' + it.cls + '">' +
