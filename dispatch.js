@@ -329,13 +329,7 @@
   function dayViewHTML(T) {
     state.currentT = T;
     var d = computeDay(T);
-    var html = '<div class="daily-layout"><div class="daily-main">';
-
-    html += '<div class="section-title"><span>交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>';
-    html += '<section class="card fade-in">' +
-      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
-
-    html += '</div><div class="daily-side">';
+    var html = '<div class="daily-layout">';
     html += '<section class="card card-pad header-card fade-in">' +
       '<div><div class="header-label">調度日期<span id="holSlot">' + holPillHTML(T) + '</span></div><div class="header-date">' + esc(headerFor(T)) + '</div></div>' +
       '<button class="copy-btn" id="dCopyBtn" type="button">' +
@@ -343,6 +337,13 @@
         '<span id="copyLabel">複製清單</span></button>' +
     '</section>';
 
+    html += '<div class="daily-main">';
+
+    html += '<section class="card fade-in daily-list">' +
+      '<div class="section-title"><span>📋 交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>' +
+      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
+
+    html += '</div><div class="daily-side">';
     html += '<section class="card card-pad fade-in daily-wash">' +
       '<div class="wash-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z"/></svg>洗車清單</div>' +
       (d.wash.length
