@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="CBICAR 租車">
+<meta name="apple-mobile-web-app-title" content="錢比小工具">
 <meta name="theme-color" content="#f1f5f9">
 <meta name="format-detection" content="telephone=no">
-<title>CBICAR 門市租車報價與車輛調度</title>
+<title>錢比小工具</title>
 <link rel="apple-touch-icon" href="logo.jpg">
 <link rel="icon" href="favicon.png">
 <style>
@@ -21,22 +21,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
 #v-quote{padding:16px}
 @media (max-width:600px){#v-quote{padding:10px}}
 /* 主分頁列：手機在底部，電腦在上方 */
-.gnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(255,255,255,.96);border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
+.brand{display:none}
+.gnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;box-shadow:0 -2px 12px rgba(0,0,0,.08);border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
 .gnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;color:#94a3b8;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .gnav button span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.6}
 .gnav button[aria-selected="true"]{color:#2563eb}
 .gnav button[aria-selected="true"] span{filter:none;opacity:1}
 /* 背景浮水印 */
 .watermark-img{width:300px;max-width:75vw;object-fit:contain;opacity:.14;mix-blend-mode:multiply;-webkit-user-select:none;user-select:none}
-.view{position:relative;z-index:1;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.view{position:relative;z-index:1;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#v-quote{padding-top:max(10px,env(safe-area-inset-top))}
+@media (max-width:1023px){#v-quote .res{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.16)}}
 #v-quote .ad-foot{bottom:calc(58px + env(safe-area-inset-bottom))}
 @media (min-width:1024px){
-  .gnav{position:static;max-width:1320px;margin:0 auto;padding:12px 24px 0;border:0;background:none;justify-content:flex-end;gap:8px}
+  .gnav{position:sticky;top:0;max-width:none;margin:0;padding:10px max(20px,calc((100% - 1600px) / 2));border:0;border-bottom:1px solid #e2e8f0;box-shadow:none;background:rgba(255,255,255,.96);justify-content:flex-end;gap:8px;align-items:center}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:18px;font-weight:800;color:#1e293b}
+  .brand img{width:30px;height:30px;border-radius:8px;object-fit:cover}
   .gnav button{flex:none;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:14px}
   .gnav button span{font-size:16px}
   .gnav button[aria-selected="true"]{background:#2563eb;color:#fff}
   .gnav button[aria-selected="true"] span{filter:grayscale(1) brightness(0) invert(1)}
   .view{padding-bottom:32px}
+  #v-quote{padding:20px}
   #v-quote .ad-foot{bottom:0}
 }
 #v-quote,#v-quote *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -571,13 +577,36 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
 #v-dispatch h1{font-size:20px;letter-spacing:0}
 #v-dispatch .copy-btn,#v-dispatch .sheet-done{border-radius:8px;box-shadow:none}
 #v-dispatch .seg-thumb{box-shadow:0 1px 3px rgba(0,0,0,.15)}
-#v-quote .card,#v-dispatch .card{background:rgba(255,255,255,.88)}
+#v-quote .card,#v-dispatch .card{background:rgba(255,255,255,.93)}
+#v-dispatch .card>.section-title{padding:16px 18px 8px;font-size:16px;font-weight:800;color:var(--text);letter-spacing:0}
+#v-dispatch .card>.section-title .count{font-size:13px}
+@media (min-width:1024px){
+  #v-quote .wrap{max-width:1600px}
+  #v-dispatch .wrap{max-width:1640px;padding:0 20px}
+  #v-dispatch .topbar{position:static;padding:20px 20px 0}
+  #v-dispatch .topbar::before{display:none}
+  #v-dispatch .topbar-inner{max-width:1600px;margin:0 auto 16px;padding:14px 18px;background:#fff;border-radius:12px;box-shadow:var(--shadow)}
+  #v-dispatch .daily-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:16px 20px;align-items:start}
+  #v-dispatch .daily-layout>.header-card{grid-column:1/-1;margin-top:0}
+  #v-dispatch .daily-main{grid-column:1;grid-row:2}
+  #v-dispatch .daily-side{grid-column:2;grid-row:2;position:sticky;top:76px;gap:16px}
+  #v-dispatch .daily-layout .card{margin-top:0}
+  #v-dispatch .daily-side>.card{margin-top:0}
+  #v-dispatch #app{gap:0 20px}
+  #v-dispatch #app:has(> #cal){grid-template-columns:400px minmax(0,1fr)}
+  #v-dispatch #cal{top:76px;margin-top:0}
+  #v-dispatch #dayPane .daily-layout{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px 20px}
+  #v-dispatch #dayPane .daily-side{top:76px}
+  #v-dispatch #dayPane .header-date,#v-dispatch .header-date{font-size:20px}
+  #v-dispatch #dayPane .copy-btn{padding:10px 16px;font-size:15px}
+}
 
 </style>
 </head>
 <body>
 <div style="position:fixed;inset:0;pointer-events:none;z-index:0;display:flex;align-items:center;justify-content:center;"><img class="watermark-img" src="watermark.png" alt="watermark" onerror="this.style.display='none'"></div>
 <nav class="gnav" id="gnav" aria-label="主要分頁">
+  <div class="brand"><img src="logo.jpg" alt="" onerror="this.style.display='none'">錢比小工具</div>
   <button type="button" data-view="quote"><span>💲</span>租車報價</button>
   <button type="button" data-view="daily"><span>📋</span>每日調度</button>
   <button type="button" data-view="cal"><span>📅</span>月曆總覽</button>
