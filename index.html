@@ -2,19 +2,123 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="車輛調度">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="CBICAR 租車">
+<meta name="theme-color" content="#f1f5f9">
 <meta name="format-detection" content="telephone=no">
-<title>車輛調度看板</title>
+<title>CBICAR 門市租車報價與車輛調度</title>
 <link rel="apple-touch-icon" href="logo.jpg">
 <link rel="icon" href="favicon.png">
 <style>
-  :root {
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#f1f5f9}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#1e293b;-webkit-tap-highlight-color:transparent;min-height:100vh}
+.view[hidden]{display:none!important}
+#v-quote{padding:16px}
+@media (max-width:600px){#v-quote{padding:10px}}
+/* 主分頁列：手機在底部，電腦在上方 */
+.gnav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(255,255,255,.96);border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
+.gnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;color:#94a3b8;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.gnav button span{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.6}
+.gnav button[aria-selected="true"]{color:#2563eb}
+.gnav button[aria-selected="true"] span{filter:none;opacity:1}
+.view{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#v-quote .ad-foot{bottom:calc(58px + env(safe-area-inset-bottom))}
+@media (min-width:1024px){
+  .gnav{position:static;max-width:1320px;margin:0 auto;padding:12px 24px 0;border:0;background:none;justify-content:flex-end;gap:8px}
+  .gnav button{flex:none;flex-direction:row;gap:7px;padding:8px 16px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:14px}
+  .gnav button span{font-size:16px}
+  .gnav button[aria-selected="true"]{background:#2563eb;color:#fff}
+  .gnav button[aria-selected="true"] span{filter:grayscale(1) brightness(0) invert(1)}
+  .view{padding-bottom:32px}
+  #v-quote .ad-foot{bottom:0}
+}
+#v-quote,#v-quote *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#v-quote .wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#v-quote .card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+#v-quote h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+#v-quote .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+#v-quote label{font-size:12px;color:#475569;font-weight:700;display:block;margin-bottom:4px}
+#v-quote select,#v-quote input,#v-quote textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+#v-quote .res{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+#v-quote .price{font-size:28px;font-weight:800;color:#1d4ed8}
+#v-quote .btn{background:#2563eb;color:#fff;border:none;padding:9px 15px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+#v-quote .btn:hover{background:#1d4ed8}
+#v-quote .btn-gray{background:#e2e8f0;color:#334155}
+#v-quote .btn-gray:hover{background:#cbd5e1}
+#v-quote .btn-green{background:#16a34a}
+#v-quote .btn-green:hover{background:#15803d}
+#v-quote .btn-amber{background:#d97706}
+#v-quote .btn-amber:hover{background:#b45309}
+#v-quote .banner{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:10px;font-weight:600;display:none}
+#v-quote .warn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:9px 12px;border-radius:8px;font-size:13px;margin-top:10px;line-height:1.5}
+#v-quote .ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;padding:9px 12px;border-radius:8px;font-size:13px;margin-top:10px}
+#v-quote .scroll{overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px}
+#v-quote table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+#v-quote th,#v-quote td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center}
+#v-quote th{background:#f8fafc;font-weight:700}
+#v-quote tbody tr:hover{background:#f1f5f9;cursor:pointer}
+#v-quote .sticky{position:sticky;left:0;background:#fff;z-index:2;border-right:2px solid #cbd5e1;font-weight:700;text-align:left}
+#v-quote th.sticky{background:#f8fafc;z-index:3}
+#v-quote .hl td{background:#fef9c3}
+#v-quote .hl .sticky{background:#fde047}
+#v-quote .hl td.cell-busy{background:#fecaca}
+#v-quote .cell-free{background:#dcfce7;color:#166534;font-weight:700}
+#v-quote .cell-busy{background:#fee2e2;color:#991b1b;font-size:11px;line-height:1.25}
+#v-quote .cell-sel{box-shadow:inset 0 0 0 2px #2563eb}
+#v-quote .admin-box{display:none;border:2px solid #f59e0b;padding:0}
+#v-quote .ad-head{padding:14px 18px 0;font-size:17px;font-weight:800}
+#v-quote .ad-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid #e2e8f0;overflow-x:auto}
+#v-quote .ad-tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:9px 12px;font-size:14px;font-weight:700;color:#64748b;cursor:pointer;white-space:nowrap}
+#v-quote .ad-tabs button.on{color:#b45309;border-bottom-color:#f59e0b}
+#v-quote .ad-body{padding:16px 18px}
+#v-quote .ad-step{font-size:13px;font-weight:700;color:#475569;margin:0 0 8px}
+#v-quote .ad-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#v-quote .brush{border:2px solid #e2e8f0;background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#v-quote .brush i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+#v-quote .brush.on{border-color:#1d4ed8;box-shadow:0 0 0 3px #bfdbfe}
+#v-quote .months{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+#v-quote .m-title{text-align:center;font-weight:800;margin-bottom:6px}
+#v-quote .m-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+#v-quote .m-grid span{text-align:center;font-size:12px;color:#94a3b8}
+#v-quote .d{height:42px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:0}
+#v-quote .d:hover{border-color:#1d4ed8}
+#v-quote .d small{font-size:9px;font-weight:700}
+#v-quote .d.weekend{background:#f1f5f9}
+#v-quote .t-hol{background:#fecaca;border-color:#f87171;color:#991b1b}
+#v-quote .t-wk{background:#fed7aa;border-color:#fb923c;color:#9a3412}
+#v-quote .t-cny{background:#e9d5ff;border-color:#c084fc;color:#6b21a8}
+#v-quote .t-closed{background:#475569;border-color:#334155;color:#fff}
+#v-quote .t-early{background:#fef08a;border-color:#eab308;color:#854d0e}
+#v-quote .d.f-closed{background:#475569;color:#fff}
+#v-quote .d.f-early{box-shadow:inset 0 -4px 0 #eab308}
+#v-quote .tagchip{display:inline-flex;align-items:center;gap:6px;border:1px solid;border-radius:999px;padding:4px 6px 4px 11px;font-size:12px;font-weight:700}
+#v-quote .tagchip button{border:none;background:rgba(255,255,255,.7);color:#334155;border-radius:50%;width:18px;height:18px;line-height:1;cursor:pointer;padding:0}
+#v-quote .box{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px}
+#v-quote .ad-row input{width:auto}
+#v-quote .ad-row input.w-s{width:70px}
+#v-quote .ad-row label{margin:0}
+#v-quote .num-in{width:84px;padding:5px 6px;text-align:right;font-size:13px}
+#v-quote .ad-foot{position:sticky;bottom:0;background:#fffbeb;border-top:1px solid #fde68a;border-radius:0 0 10px 10px;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;z-index:5}
+#v-quote dialog{border:none;border-radius:12px;padding:20px;width:300px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#v-quote dialog::backdrop{background:rgba(15,23,42,.45)}
+#v-quote .note{font-size:12px;color:#64748b;margin-top:8px;line-height:1.6}
+#v-quote .grid>div,#v-quote .sub-grid>div{min-width:0}
+#v-quote input[type=date],#v-quote input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:38px;background:#fff;color:#1e293b}
+#v-quote input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.4em}
+#v-quote .ad-row input[type=date]{min-width:150px}
+#v-quote .ad-row input[type=time]{min-width:110px}
+@media (max-width:600px){
+#v-quote .card:not(.admin-box){padding:14px}
+#v-quote .grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+#v-quote .grid>div:first-child{grid-column:1/-1}
+#v-quote select,#v-quote input,#v-quote textarea{font-size:16px}
+}
+#v-dispatch{
     --bg: #f2f2f7;
     --card: rgba(255, 255, 255, 0.85);
     --text: #1c1c1e;
@@ -35,52 +139,17 @@
     --bar-bg: rgba(242, 242, 247, 0.78);
     --card-glass: rgba(255, 255, 255, 0.85);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #000000;
-      --card: rgba(28, 28, 30, 0.88);
-      --text: #f5f5f7;
-      --text-2: #98989f;
-      --text-3: #636366;
-      --line: rgba(84, 84, 88, 0.55);
-      --seg-bg: rgba(118, 118, 128, 0.24);
-      --seg-thumb: #636366;
-      --blue: #0a84ff;
-      --red: #ff453a;
-      --deliver-bg: rgba(10, 132, 255, 0.2);
-      --deliver-fg: #64b0ff;
-      --return-bg: rgba(255, 159, 10, 0.2);
-      --return-fg: #ffb340;
-      --shadow: none;
-      --bar-bg: rgba(0, 0, 0, 0.72);
-      --card-glass: rgba(28, 28, 30, 0.88);
-    }
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-    color: var(--text);
-    -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
-    overscroll-behavior-y: none;
-  }
-  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
-
-  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
-  .daily-layout { display: flex; flex-direction: column; }
-  .daily-main, .daily-side { display: contents; }
-  .daily-layout .header-card { order: 0; }
-  .daily-layout .section-title { order: 1; }
-  .daily-main > .card { order: 2; }
-  .daily-side > .daily-wash { order: 3; }
-  .daily-side > .daily-rent { order: 4; }
-
-  /* Brand watermark */
-  .watermark-img {
+#v-dispatch,#v-dispatch *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+#v-dispatch button{ font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+#v-dispatch .wrap{ max-width: 520px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
+#v-dispatch .daily-layout{ display: flex; flex-direction: column; }
+#v-dispatch .daily-main,#v-dispatch .daily-side{ display: contents; }
+#v-dispatch .daily-layout .header-card{ order: 0; }
+#v-dispatch .daily-layout .section-title{ order: 1; }
+#v-dispatch .daily-main > .card{ order: 2; }
+#v-dispatch .daily-side > .daily-wash{ order: 3; }
+#v-dispatch .daily-side > .daily-rent{ order: 4; }
+#v-dispatch .watermark-img{
     width: 300px;
     max-width: 75vw;
     object-fit: contain;
@@ -89,80 +158,47 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  @media (prefers-color-scheme: dark) {
-    .watermark-img {
-      mix-blend-mode: screen;
-    }
-  }
-
-  /* Top bar */
-  .topbar {
+#v-dispatch .topbar{
     position: sticky; top: 0; z-index: 20;
     padding-top: env(safe-area-inset-top);
   }
-  /* 毛玻璃要放在偽元素上：直接加在 .topbar 會讓裡面 fixed 的底部分頁列改為貼著頂欄，蓋住搜尋與日期切換 */
-  .topbar::before {
+#v-dispatch .topbar::before{
     content: ""; position: absolute; inset: 0; z-index: -1;
     background: var(--bar-bg);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
   }
-  .topbar-inner { max-width: 520px; margin: 0 auto; padding: 10px 16px 12px; }
-  .title-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-  .icon-btn {
+#v-dispatch .topbar-inner{ max-width: 520px; margin: 0 auto; padding: 10px 16px 12px; }
+#v-dispatch .title-row{ display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+#v-dispatch h1{ margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+#v-dispatch .icon-btn{
     width: 40px; height: 40px; border-radius: 50%;
     display: grid; place-items: center;
     background: var(--seg-bg); color: var(--blue);
     transition: transform .15s ease, opacity .15s ease;
   }
-  .icon-btn:active { transform: scale(.9); opacity: .7; }
-  .icon-btn svg { width: 20px; height: 20px; }
-  .icon-btn.spinning svg { animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Segmented control */
-  .segmented {
+#v-dispatch .icon-btn:active{ transform: scale(.9); opacity: .7; }
+#v-dispatch .icon-btn svg{ width: 20px; height: 20px; }
+#v-dispatch .icon-btn.spinning svg{ animation: spin .8s linear infinite; }
+@keyframes spin{ to { transform: rotate(360deg); } }
+#v-dispatch .segmented{
     position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
     background: var(--seg-bg); border-radius: 10px; padding: 2px; margin-top: 10px;
   }
-  .seg-thumb {
+#v-dispatch .seg-thumb{
     position: absolute; top: 2px; bottom: 2px; left: 2px;
     width: calc((100% - 4px) / 3);
     background: var(--seg-thumb); border-radius: 8px;
     box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.06);
     transition: transform .28s cubic-bezier(.3, .9, .3, 1);
   }
-  .seg-btn {
+#v-dispatch .seg-btn{
     position: relative; z-index: 1; height: 34px;
     font-size: 15px; font-weight: 500; color: var(--text);
     border-radius: 8px; transition: font-weight .1s;
   }
-  .seg-btn[aria-selected="true"] { font-weight: 600; }
-
-  /* Bottom tab bar */
-  .tabbar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-    background: var(--bar-bg);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-    border-top: 0.5px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .tabbar-inner { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; }
-  a.tab-btn { text-decoration: none; }
-  .tab-btn {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 8px 0 7px; color: var(--text-3); transition: color .2s ease, transform .15s ease;
-  }
-  .tab-btn:active { transform: scale(.94); }
-  .tab-btn .tab-ico { font-size: 22px; line-height: 1.1; filter: grayscale(1); opacity: .6; transition: filter .2s ease, opacity .2s ease; }
-  .tab-btn .tab-lbl { font-size: 11px; font-weight: 600; }
-  .tab-btn[aria-selected="true"] { color: var(--blue); }
-  .tab-btn[aria-selected="true"] .tab-ico { filter: none; opacity: 1; }
-
-  /* Cards */
-  .card {
+#v-dispatch .seg-btn[aria-selected="true"]{ font-weight: 600; }
+#v-dispatch .card{
     background: rgba(255, 255, 255, 0.85);
     border-radius: 18px;
     box-shadow: var(--shadow);
@@ -171,256 +207,209 @@
     margin-top: 14px;
     overflow: hidden;
   }
-  @media (prefers-color-scheme: dark) {
-    .card {
-      background: var(--card-glass);
-    }
-  }
-  .card-pad { padding: 18px; }
-
-  .header-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 18px 16px; }
-  .header-card > div:first-child { min-width: 0; flex: 1 1 auto; }
-  .header-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
-  .header-date {
+#v-dispatch .card-pad{ padding: 18px; }
+#v-dispatch .header-card{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 18px 16px; }
+#v-dispatch .header-card > div:first-child{ min-width: 0; flex: 1 1 auto; }
+#v-dispatch .header-label{ font-size: 13px; color: var(--text-2); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+#v-dispatch .header-date{
     font-size: clamp(16px, 4.8vw, 20px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25;
     white-space: nowrap;
   }
-  .copy-btn {
+#v-dispatch .copy-btn{
     flex-shrink: 0; background: var(--blue); color: #fff;
     font-size: 15px; font-weight: 600; padding: 12px 14px; border-radius: 14px; white-space: nowrap;
     display: flex; align-items: center; gap: 6px;
     box-shadow: 0 4px 12px rgba(0,122,255,.3);
     transition: transform .15s ease, background .2s ease;
   }
-  .copy-btn:active { transform: scale(.95); }
-  .copy-btn.done { background: var(--green); box-shadow: 0 4px 12px rgba(52,199,89,.3); }
-  .copy-btn svg { width: 17px; height: 17px; }
-
-  .section-title {
+#v-dispatch .copy-btn:active{ transform: scale(.95); }
+#v-dispatch .copy-btn.done{ background: var(--green); box-shadow: 0 4px 12px rgba(52,199,89,.3); }
+#v-dispatch .copy-btn svg{ width: 17px; height: 17px; }
+#v-dispatch .section-title{
     display: flex; align-items: center; justify-content: space-between;
     font-size: 13px; font-weight: 600; color: var(--text-2);
     letter-spacing: .02em; padding: 22px 6px 0;
   }
-  .section-title .count { font-weight: 500; color: var(--text-3); }
-
-  /* Task list */
-  .item { position: relative; }
-  .item + .item::before {
+#v-dispatch .section-title .count{ font-weight: 500; color: var(--text-3); }
+#v-dispatch .item{ position: relative; }
+#v-dispatch .item + .item::before{
     content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line);
   }
-  .task { display: flex; align-items: center; gap: 10px; padding: 16px 14px 16px 18px; }
-  .row { cursor: pointer; transition: background .15s ease; outline: none; }
-  .row:active { background: var(--seg-bg); }
-  .row:focus-visible { background: var(--seg-bg); }
-  .row-chev {
+#v-dispatch .task{ display: flex; align-items: center; gap: 10px; padding: 16px 14px 16px 18px; }
+#v-dispatch .row{ cursor: pointer; transition: background .15s ease; outline: none; }
+#v-dispatch .row:active{ background: var(--seg-bg); }
+#v-dispatch .row:focus-visible{ background: var(--seg-bg); }
+#v-dispatch .row-chev{
     flex-shrink: 0; width: 18px; height: 18px; color: var(--text-3);
     transition: transform .3s cubic-bezier(.3,.9,.3,1), color .2s ease;
   }
-  .row[aria-expanded="true"] .row-chev { transform: rotate(180deg); color: var(--blue); }
-  .tag {
+#v-dispatch .row[aria-expanded="true"] .row-chev{ transform: rotate(180deg); color: var(--blue); }
+#v-dispatch .tag{
     flex-shrink: 0; font-size: 13px; font-weight: 700; padding: 5px 8px; border-radius: 8px; min-width: 48px; text-align: center;
   }
-  .tag.deliver { background: var(--deliver-bg); color: var(--deliver-fg); }
-  .tag.return { background: var(--return-bg); color: var(--return-fg); }
-  .task-main { flex: 1; min-width: 0; }
-  .task-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
-  .task-time { flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  /* 名字完整顯示：旁邊放得下就同一行，放不下整段換到時間下方，必要時自動折行，不截斷 */
-  .task-cust { font-size: 13px; color: var(--text-2); min-width: 0; flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
-  .task-sub { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
-  .task-loc { font-size: 19px; font-weight: 700; }
-  .task-plate { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-  .assign-btn {
+#v-dispatch .tag.deliver{ background: var(--deliver-bg); color: var(--deliver-fg); }
+#v-dispatch .tag.return{ background: var(--return-bg); color: var(--return-fg); }
+#v-dispatch .task-main{ flex: 1; min-width: 0; }
+#v-dispatch .task-top{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+#v-dispatch .task-time{ flex-shrink: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#v-dispatch .task-cust{ font-size: 13px; color: var(--text-2); min-width: 0; flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+#v-dispatch .task-sub{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
+#v-dispatch .task-loc{ font-size: 19px; font-weight: 700; }
+#v-dispatch .task-plate{ font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+#v-dispatch .assign-btn{
     flex-shrink: 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 13px; font-weight: 700; padding: 7px 11px; border-radius: 100px;
     background: var(--seg-bg); color: var(--blue);
     transition: transform .15s ease, background .2s ease;
   }
-  .assign-btn:active { transform: scale(.94); }
-  .assign-btn.has { background: var(--deliver-bg); color: var(--deliver-fg); }
-
-  /* 新客 / 舊客 微標籤：強制橫向單行，絕不折成兩行 */
-  .visit-badge {
+#v-dispatch .assign-btn:active{ transform: scale(.94); }
+#v-dispatch .assign-btn.has{ background: var(--deliver-bg); color: var(--deliver-fg); }
+#v-dispatch .visit-badge{
     flex-shrink: 0; white-space: nowrap;
     font-size: 11px; font-weight: 600; line-height: 1.5;
     padding: 2px 6px; border-radius: 999px;
     letter-spacing: .01em; font-variant-numeric: tabular-nums;
   }
-  .visit-badge.new { background: rgba(52,199,89,.16); color: #1e9a43; }
-  .visit-badge.old { background: var(--return-bg); color: var(--return-fg); }
-  @media (prefers-color-scheme: dark) {
-    .visit-badge.new { background: rgba(48,209,88,.2); color: #4cd964; }
-  }
-  /* 詳細卡「姓名」欄：名字完整顯示，標籤放不下時整顆換到下一行 */
-  .name-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
-  .name-wrap .info-value { min-width: 0; }
-
-  .empty { text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
-
-  /* Detail (expandable) */
-  .detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
-  .detail.open { grid-template-rows: 1fr; }
-  .detail-inner { overflow: hidden; min-height: 0; }
-  .detail-card { padding: 2px 18px 18px; }
-  .call-btn {
+#v-dispatch .visit-badge.new{ background: rgba(52,199,89,.16); color: #1e9a43; }
+#v-dispatch .visit-badge.old{ background: var(--return-bg); color: var(--return-fg); }
+#v-dispatch .name-wrap{ display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+#v-dispatch .name-wrap .info-value{ min-width: 0; }
+#v-dispatch .empty{ text-align: center; color: var(--text-2); padding: 34px 18px; font-size: 16px; }
+#v-dispatch .detail{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
+#v-dispatch .detail.open{ grid-template-rows: 1fr; }
+#v-dispatch .detail-inner{ overflow: hidden; min-height: 0; }
+#v-dispatch .detail-card{ padding: 2px 18px 18px; }
+#v-dispatch .call-btn{
     display: flex; align-items: center; justify-content: center; gap: 6px;
     background: var(--green); color: #fff; text-decoration: none;
     font-size: 17px; font-weight: 700; padding: 14px 16px; border-radius: 14px;
     margin-bottom: 12px; box-shadow: 0 4px 12px rgba(52,199,89,.28);
     transition: transform .15s ease, opacity .15s ease;
   }
-  .call-btn:active { transform: scale(.97); opacity: .85; }
-  .desc {
+#v-dispatch .call-btn:active{ transform: scale(.97); opacity: .85; }
+#v-dispatch .desc{
     background: var(--bg); border-radius: 12px; padding: 14px;
     font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
     -webkit-user-select: text; user-select: text;
   }
-  .desc.none { color: var(--text-3); text-align: center; }
-
-  /* Info grid (2x2) */
-  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .info-cell { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-  .info-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
-  .info-value {
+#v-dispatch .desc.none{ color: var(--text-3); text-align: center; }
+#v-dispatch .info-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+#v-dispatch .info-cell{ background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+#v-dispatch .info-label{ font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+#v-dispatch .info-value{
     font-size: 15px; font-weight: 700; line-height: 1.35; word-break: break-word;
     -webkit-user-select: text; user-select: text;
   }
-  .info-value.mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-  .info-value.dim { color: var(--text-3); font-weight: 500; }
-  .nat-badge {
+#v-dispatch .info-value.mono{ font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+#v-dispatch .info-value.dim{ color: var(--text-3); font-weight: 500; }
+#v-dispatch .nat-badge{
     display: inline-flex; align-items: center; gap: 5px;
     font-size: 14px; font-weight: 700; line-height: 1.3;
     padding: 4px 11px; border-radius: 100px;
     background: var(--deliver-bg); color: var(--deliver-fg);
   }
-  .pill {
+#v-dispatch .pill{
     display: inline-block; font-size: 13px; font-weight: 700; line-height: 1.3;
     padding: 4px 10px; border-radius: 100px; background: var(--seg-bg); color: var(--text-2);
   }
-  .pill.ok { background: rgba(52,199,89,.16); color: #1e9a43; }
-  .pill.bad { background: rgba(255,59,48,.14); color: #d4251b; }
-  .pill.warn { background: rgba(255,204,0,.22); color: #9a7400; }
-
-  /* Flight cards */
-  .flight-card {
+#v-dispatch .pill.ok{ background: rgba(52,199,89,.16); color: #1e9a43; }
+#v-dispatch .pill.bad{ background: rgba(255,59,48,.14); color: #d4251b; }
+#v-dispatch .pill.warn{ background: rgba(255,204,0,.22); color: #9a7400; }
+#v-dispatch .flight-card{
     display: flex; align-items: center; gap: 10px;
     border-radius: 12px; padding: 12px; margin-bottom: 12px;
   }
-  .flight-card.arr { background: rgba(88,86,214,.13); color: #4a48c8; }
-  .flight-card.dep { background: rgba(175,82,222,.13); color: #9338c4; }
-  .flight-body { flex: 1; min-width: 0; }
-  .flight-title { font-size: 12px; font-weight: 700; opacity: .85; margin-bottom: 3px; }
-  .flight-text {
+#v-dispatch .flight-card.arr{ background: rgba(88,86,214,.13); color: #4a48c8; }
+#v-dispatch .flight-card.dep{ background: rgba(175,82,222,.13); color: #9338c4; }
+#v-dispatch .flight-body{ flex: 1; min-width: 0; }
+#v-dispatch .flight-title{ font-size: 12px; font-weight: 700; opacity: .85; margin-bottom: 3px; }
+#v-dispatch .flight-text{
     font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--text);
     white-space: pre-wrap; word-break: break-word;
     -webkit-user-select: text; user-select: text;
   }
-  .flight-link {
+#v-dispatch .flight-link{
     flex-shrink: 0; font-size: 13px; font-weight: 700; text-decoration: none; color: inherit;
     background: var(--card); padding: 7px 11px; border-radius: 100px; white-space: nowrap;
     transition: transform .15s ease, opacity .15s ease;
   }
-  .flight-link:active { transform: scale(.94); opacity: .75; }
-
-  @media (prefers-color-scheme: dark) {
-    .pill.ok { background: rgba(48,209,88,.2); color: #4cd964; }
-    .pill.bad { background: rgba(255,69,58,.2); color: #ff6961; }
-    .pill.warn { background: rgba(255,214,10,.2); color: #ffd60a; }
-    .flight-card.arr { background: rgba(94,92,230,.22); color: #9d9bff; }
-    .flight-card.dep { background: rgba(191,90,242,.22); color: #d9a0ff; }
-  }
-
-  /* Wash */
-  .wash-head { font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-  .wash-head svg { width: 20px; height: 20px; color: var(--blue); }
-  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge {
+#v-dispatch .flight-link:active{ transform: scale(.94); opacity: .75; }
+#v-dispatch .wash-head{ font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+#v-dispatch .wash-head svg{ width: 20px; height: 20px; color: var(--blue); }
+#v-dispatch .badges{ display: flex; flex-wrap: wrap; gap: 8px; }
+#v-dispatch .badge{
     font-size: 17px; font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums;
     padding: 8px 14px; border-radius: 12px; background: var(--seg-bg);
   }
-  .wash-empty { color: var(--text-2); font-size: 15px; }
-
-  /* Accordion */
-  .acc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px; text-align: left; }
-  .acc-title { font-size: 17px; font-weight: 700; }
-  .chev { width: 20px; height: 20px; color: var(--text-3); transition: transform .3s cubic-bezier(.3,.9,.3,1); }
-  .acc-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
-  .acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
-  .acc-body.open { grid-template-rows: 1fr; }
-  .acc-inner { overflow: hidden; min-height: 0; }
-  .rent { position: relative; }
-  .rent::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line); }
-  .rent-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
-  .rent-info { flex: 1; min-width: 0; }
-  .rent-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
-  .rent-row { display: flex; gap: 10px; font-size: 15px; padding: 3px 0; align-items: baseline; }
-  .rent-row .k { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
-  .rent-row .k.out { background: var(--deliver-bg); color: var(--deliver-fg); }
-  .rent-row .k.in { background: var(--return-bg); color: var(--return-fg); }
-  .rent-row .v { color: var(--text); }
-
-  /* Calendar */
-  .cal { padding: 14px 10px 12px; }
-  .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px; }
-  .cal-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-  .cal-actions { display: flex; align-items: center; gap: 6px; }
-  .cal-today { font-size: 14px; font-weight: 600; color: var(--blue); padding: 8px 12px; border-radius: 100px; background: var(--seg-bg); }
-  .cal-nav { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: var(--seg-bg); }
-  .cal-nav svg { width: 18px; height: 18px; }
-  .cal-today:active, .cal-nav:active { opacity: .6; }
-  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-  .cal-week span { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 0; }
-  .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 52px; padding-top: 3px; gap: 2px; }
-  .day.empty { pointer-events: none; }
-  .day .num {
+#v-dispatch .wash-empty{ color: var(--text-2); font-size: 15px; }
+#v-dispatch .acc-btn{ width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px; text-align: left; }
+#v-dispatch .acc-title{ font-size: 17px; font-weight: 700; }
+#v-dispatch .chev{ width: 20px; height: 20px; color: var(--text-3); transition: transform .3s cubic-bezier(.3,.9,.3,1); }
+#v-dispatch .acc-btn[aria-expanded="true"] .chev{ transform: rotate(90deg); }
+#v-dispatch .acc-body{ display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s cubic-bezier(.3,.9,.3,1); }
+#v-dispatch .acc-body.open{ grid-template-rows: 1fr; }
+#v-dispatch .acc-inner{ overflow: hidden; min-height: 0; }
+#v-dispatch .rent{ position: relative; }
+#v-dispatch .rent::before{ content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 0.5px; background: var(--line); }
+#v-dispatch .rent-head{ display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+#v-dispatch .rent-info{ flex: 1; min-width: 0; }
+#v-dispatch .rent-plate{ font-size: 20px; font-weight: 800; letter-spacing: .03em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+#v-dispatch .rent-row{ display: flex; gap: 10px; font-size: 15px; padding: 3px 0; align-items: baseline; }
+#v-dispatch .rent-row .k{ flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+#v-dispatch .rent-row .k.out{ background: var(--deliver-bg); color: var(--deliver-fg); }
+#v-dispatch .rent-row .k.in{ background: var(--return-bg); color: var(--return-fg); }
+#v-dispatch .rent-row .v{ color: var(--text); }
+#v-dispatch .cal{ padding: 14px 10px 12px; }
+#v-dispatch .cal-head{ display: flex; align-items: center; justify-content: space-between; padding: 0 8px 10px; }
+#v-dispatch .cal-title{ font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+#v-dispatch .cal-actions{ display: flex; align-items: center; gap: 6px; }
+#v-dispatch .cal-today{ font-size: 14px; font-weight: 600; color: var(--blue); padding: 8px 12px; border-radius: 100px; background: var(--seg-bg); }
+#v-dispatch .cal-nav{ width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); background: var(--seg-bg); }
+#v-dispatch .cal-nav svg{ width: 18px; height: 18px; }
+#v-dispatch .cal-today:active,#v-dispatch .cal-nav:active{ opacity: .6; }
+#v-dispatch .cal-week,#v-dispatch .cal-grid{ display: grid; grid-template-columns: repeat(7, 1fr); }
+#v-dispatch .cal-week span{ text-align: center; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 0; }
+#v-dispatch .day{ display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 52px; padding-top: 3px; gap: 2px; }
+#v-dispatch .day.empty{ pointer-events: none; }
+#v-dispatch .day .num{
     width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
     font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; transition: background .2s ease, color .2s ease;
   }
-  .day.today .num { color: var(--red); font-weight: 700; }
-  .day.sel .num { background: var(--text); color: var(--card); font-weight: 700; }
-  .day.today.sel .num { background: var(--red); color: #fff; }
-  .dots { display: flex; gap: 3px; height: 6px; }
-  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
-  .dot.b { background: var(--blue); }
-  .dot.o { background: var(--orange); }
-  .cal-legend { display: flex; justify-content: center; gap: 16px; padding-top: 8px; font-size: 12px; color: var(--text-2); }
-  .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
-
-  /* 國定假日：透紅色框（不影響今天 / 選取圓圈與交還車點點） */
-  .day.holiday {
+#v-dispatch .day.today .num{ color: var(--red); font-weight: 700; }
+#v-dispatch .day.sel .num{ background: var(--text); color: var(--card); font-weight: 700; }
+#v-dispatch .day.today.sel .num{ background: var(--red); color: #fff; }
+#v-dispatch .dots{ display: flex; gap: 3px; height: 6px; }
+#v-dispatch .dot{ display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+#v-dispatch .dot.b{ background: var(--blue); }
+#v-dispatch .dot.o{ background: var(--orange); }
+#v-dispatch .cal-legend{ display: flex; justify-content: center; gap: 16px; padding-top: 8px; font-size: 12px; color: var(--text-2); }
+#v-dispatch .cal-legend span{ display: inline-flex; align-items: center; gap: 5px; }
+#v-dispatch .day.holiday{
     background: rgba(239, 68, 68, 0.12); border: 1.5px solid rgba(239, 68, 68, 0.45);
     border-radius: 10px; margin: 0 1px; padding-top: 1.5px;
   }
-  .day.holiday:not(.sel) .num { color: #DC2626; }
-  .hol-box {
+#v-dispatch .day.holiday:not(.sel) .num{ color: #DC2626; }
+#v-dispatch .hol-box{
     display: inline-block; width: 12px; height: 12px; border-radius: 4px;
     background: rgba(239, 68, 68, 0.12); border: 1.5px solid rgba(239, 68, 68, 0.45);
   }
-  .hol-pill {
+#v-dispatch .hol-pill{
     font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap;
     color: #DC2626; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35);
     padding: 0 7px; border-radius: 999px;
   }
-  @media (prefers-color-scheme: dark) {
-    .day.holiday:not(.sel) .num, .hol-pill { color: #ff6b6b; }
-  }
-
-  /* Loading / error */
-  .loading { display: grid; place-items: center; padding: 60px 0; gap: 14px; color: var(--text-2); font-size: 15px; }
-  .spinner {
+#v-dispatch .loading{ display: grid; place-items: center; padding: 60px 0; gap: 14px; color: var(--text-2); font-size: 15px; }
+#v-dispatch .spinner{
     width: 30px; height: 30px; border-radius: 50%;
     border: 3px solid var(--seg-bg); border-top-color: var(--blue);
     animation: spin .8s linear infinite;
   }
-  .error { text-align: center; padding: 40px 20px; }
-  .error p { color: var(--text-2); margin: 0 0 16px; font-size: 15px; }
-  .retry, .retry-all { background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
-
-  .fade-in { animation: fade .35s ease both; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-  /* Toast */
-  .toast {
+#v-dispatch .error{ text-align: center; padding: 40px 20px; }
+#v-dispatch .error p{ color: var(--text-2); margin: 0 0 16px; font-size: 15px; }
+#v-dispatch .retry,#v-dispatch .retry-all{ background: var(--blue); color: #fff; font-weight: 600; padding: 11px 24px; border-radius: 12px; }
+#v-dispatch .fade-in{ animation: fade .35s ease both; }
+@keyframes fade{ from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#v-dispatch .toast{
     position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
     transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
     background: rgba(40,40,42,.92); color: #fff; font-size: 15px; font-weight: 600;
@@ -428,15 +417,13 @@
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     transition: opacity .25s ease, transform .25s ease;
   }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-  /* Assign sheet */
-  .sheet-backdrop {
+#v-dispatch .toast.show{ opacity: 1; transform: translate(-50%, 0); }
+#v-dispatch .sheet-backdrop{
     position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.4);
     opacity: 0; pointer-events: none; transition: opacity .3s ease;
   }
-  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
-  .sheet {
+#v-dispatch .sheet-backdrop.show{ opacity: 1; pointer-events: auto; }
+#v-dispatch .sheet{
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
     max-width: 520px; margin: 0 auto;
     background: var(--card); border-radius: 22px 22px 0 0;
@@ -445,74 +432,69 @@
     transition: transform .35s cubic-bezier(.3,.9,.3,1), opacity .2s ease;
     box-shadow: 0 -8px 32px rgba(0,0,0,.18);
   }
-  .sheet.show { transform: translateY(0); opacity: 1; visibility: visible; pointer-events: auto; }
-  .sheet-close {
+#v-dispatch .sheet.show{ transform: translateY(0); opacity: 1; visibility: visible; pointer-events: auto; }
+#v-dispatch .sheet-close{
     position: absolute; top: 14px; right: 14px; width: 36px; height: 36px;
     display: grid; place-items: center; border-radius: 50%;
     background: var(--seg-bg); color: var(--text-2); font-size: 22px; line-height: 1;
   }
-  .sheet-title { padding: 4px 38px 0; }
-  .sheet-grab { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 0 auto 12px; }
-  .sheet-title { font-size: 18px; font-weight: 700; text-align: center; }
-  .sheet-sub { font-size: 14px; color: var(--text-2); text-align: center; margin: 4px 0 16px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; max-height: min(32vh, 220px); overflow-y: auto; overscroll-behavior: contain; }
-  .chip {
+#v-dispatch .sheet-title{ padding: 4px 38px 0; }
+#v-dispatch .sheet-grab{ width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 0 auto 12px; }
+#v-dispatch .sheet-title{ font-size: 18px; font-weight: 700; text-align: center; }
+#v-dispatch .sheet-sub{ font-size: 14px; color: var(--text-2); text-align: center; margin: 4px 0 16px; }
+#v-dispatch .chips{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; max-height: min(32vh, 220px); overflow-y: auto; overscroll-behavior: contain; }
+#v-dispatch .chip{
     font-size: 16px; font-weight: 600; padding: 10px 16px; border-radius: 100px;
     background: var(--seg-bg); transition: transform .12s ease, background .2s ease, color .2s ease;
   }
-  .chip:active { transform: scale(.94); }
-  .chip.on { background: var(--blue); color: #fff; }
-  .custom-row { display: flex; gap: 8px; margin-bottom: 16px; }
-  .custom-row input {
+#v-dispatch .chip:active{ transform: scale(.94); }
+#v-dispatch .chip.on{ background: var(--blue); color: #fff; }
+#v-dispatch .custom-row{ display: flex; gap: 8px; margin-bottom: 16px; }
+#v-dispatch .custom-row input{
     flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; background: var(--bg);
     padding: 0 14px; font-size: 16px; color: var(--text); outline: none; font-family: inherit;
   }
-  .custom-row input::placeholder { color: var(--text-3); }
-  .custom-add { height: 44px; padding: 0 18px; border-radius: 12px; background: var(--seg-bg); color: var(--blue); font-weight: 700; font-size: 15px; }
-  .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-  .sheet-actions button { height: 50px; border-radius: 14px; font-size: 17px; font-weight: 700; transition: transform .15s ease; }
-  .sheet-actions button:active { transform: scale(.97); }
-  .sheet-clear { background: var(--seg-bg); color: var(--red); }
-  .sheet-done { background: var(--blue); color: #fff; }
-
-  /* Search */
-  .search {
+#v-dispatch .custom-row input::placeholder{ color: var(--text-3); }
+#v-dispatch .custom-add{ height: 44px; padding: 0 18px; border-radius: 12px; background: var(--seg-bg); color: var(--blue); font-weight: 700; font-size: 15px; }
+#v-dispatch .sheet-actions{ display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+#v-dispatch .sheet-actions button{ height: 50px; border-radius: 14px; font-size: 17px; font-weight: 700; transition: transform .15s ease; }
+#v-dispatch .sheet-actions button:active{ transform: scale(.97); }
+#v-dispatch .sheet-clear{ background: var(--seg-bg); color: var(--red); }
+#v-dispatch .sheet-done{ background: var(--blue); color: #fff; }
+#v-dispatch .search{
     display: flex; align-items: center; gap: 8px;
     background: var(--seg-bg); border-radius: 12px; padding: 0 10px; height: 40px; margin-top: 4px;
   }
-  .search svg { width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
-  .search input {
+#v-dispatch .search svg{ width: 17px; height: 17px; color: var(--text-2); flex-shrink: 0; }
+#v-dispatch .search input{
     flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none;
     font-family: inherit; font-size: 16px; color: var(--text);
     -webkit-appearance: none; appearance: none;
   }
-  .search input::placeholder { color: var(--text-2); font-size: 14px; }
-  .search input::-webkit-search-cancel-button,
-  .search input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
-  .search-clear { display: none; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--blue); padding: 6px 2px; white-space: nowrap; }
-  .search.has .search-clear { display: block; }
-  .search-status { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 8px 4px 0; }
-  .search-status.show { display: flex; }
-  .search-status.err { color: var(--red); cursor: pointer; }
-  .mini-spin {
+#v-dispatch .search input::placeholder{ color: var(--text-2); font-size: 14px; }
+#v-dispatch .search input::-webkit-search-cancel-button,#v-dispatch .search input::-webkit-search-decoration{ -webkit-appearance: none; display: none; }
+#v-dispatch .search-clear{ display: none; flex-shrink: 0; font-size: 13px; font-weight: 600; color: var(--blue); padding: 6px 2px; white-space: nowrap; }
+#v-dispatch .search.has .search-clear{ display: block; }
+#v-dispatch .search-status{ display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); padding: 8px 4px 0; }
+#v-dispatch .search-status.show{ display: flex; }
+#v-dispatch .search-status.err{ color: var(--red); cursor: pointer; }
+#v-dispatch .mini-spin{
     flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%;
     border: 2px solid var(--seg-bg); border-top-color: var(--blue); animation: spin .8s linear infinite;
   }
-  .search-count { font-size: 15px; font-weight: 700; padding: 18px 6px 0; }
-  .search-note { text-align: center; font-size: 13px; color: var(--text-2); padding: 14px 0 0; }
-  .hist:first-child::before { display: none; }
-  .hist-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; }
-  .hist-range { font-size: 15px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .rel-tag {
+#v-dispatch .search-count{ font-size: 15px; font-weight: 700; padding: 18px 6px 0; }
+#v-dispatch .search-note{ text-align: center; font-size: 13px; color: var(--text-2); padding: 14px 0 0; }
+#v-dispatch .hist:first-child::before{ display: none; }
+#v-dispatch .hist-top{ display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 6px; }
+#v-dispatch .hist-range{ font-size: 15px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+#v-dispatch .rel-tag{
     font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 100px;
     background: var(--deliver-bg); color: var(--deliver-fg); white-space: nowrap;
   }
-  .hist-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
-  .hist-plate { font-size: 20px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-  .hist-guest { font-size: 16px; font-weight: 600; }
-
-  /* Sync badge */
-  .sync-badge {
+#v-dispatch .hist-line{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
+#v-dispatch .hist-plate{ font-size: 20px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+#v-dispatch .hist-guest{ font-size: 16px; font-weight: 600; }
+#v-dispatch .sync-badge{
     position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%;
     transform: translate(-50%, -16px); opacity: 0; pointer-events: none; z-index: 90;
     display: flex; align-items: center; gap: 8px;
@@ -521,26 +503,21 @@
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     transition: opacity .25s ease, transform .25s ease, background .2s ease;
   }
-  .sync-badge.show { opacity: 1; transform: translate(-50%, 0); }
-  .sync-badge.ok { background: var(--green); }
-  .sync-badge.err { background: var(--red); pointer-events: auto; cursor: pointer; }
-  .sync-badge.busy::before {
+#v-dispatch .sync-badge.show{ opacity: 1; transform: translate(-50%, 0); }
+#v-dispatch .sync-badge.ok{ background: var(--green); }
+#v-dispatch .sync-badge.err{ background: var(--red); pointer-events: auto; cursor: pointer; }
+#v-dispatch .sync-badge.busy::before{
     content: ""; width: 12px; height: 12px; border-radius: 50%;
     border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
     animation: spin .8s linear infinite;
   }
-
-  #dayPane .header-date { font-size: 18px; }
-  #dayPane .copy-btn { padding: 9px 12px; font-size: 14px; }
-
-  @media (prefers-reduced-motion: reduce) {
-    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-  }
-
-  /* Desktop workspace: all additions are gated at 1024px; mobile rules above stay intact. */
-  @media (min-width: 1024px) {
-    body { padding-bottom: 32px; }
-    .topbar-inner {
+#v-dispatch #dayPane .header-date{ font-size: 18px; }
+#v-dispatch #dayPane .copy-btn{ padding: 9px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce){
+#v-dispatch,#v-dispatch *{ animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media (min-width: 1024px){
+#v-dispatch .topbar-inner{
       max-width: 1320px;
       display: grid;
       grid-template-columns: max-content minmax(260px, 1fr) max-content 40px;
@@ -548,68 +525,128 @@
       gap: 10px 18px;
       padding: 12px 24px 10px;
     }
-    .title-row { display: contents; }
-    .title-row h1 { grid-column: 1; grid-row: 1; font-size: 26px; white-space: nowrap; }
-    #refreshBtn { grid-column: 4; grid-row: 1; }
-    .search { grid-column: 2; grid-row: 1; margin: 0; min-width: 0; }
-    .search-status { grid-column: 2 / 4; grid-row: 2; padding: 0 4px; }
-    .segmented { grid-column: 3; grid-row: 1; width: 210px; margin: 0; }
-    .tabbar {
-      position: static; grid-column: 1 / -1; grid-row: 2;
-      left: auto; right: auto; bottom: auto; z-index: auto;
-      background: transparent; border: 0; padding: 0;
-      -webkit-backdrop-filter: none; backdrop-filter: none;
-    }
-    .tabbar-inner {
-      max-width: none; display: flex; justify-content: flex-end; gap: 8px;
-    }
-    .tab-btn {
-      flex-direction: row; gap: 7px; padding: 8px 14px;
-      border-radius: 999px; color: var(--text-2); background: var(--seg-bg);
-    }
-    .tab-btn .tab-ico { font-size: 16px; }
-    .tab-btn .tab-lbl { font-size: 14px; }
-    .tab-btn[aria-selected="true"] { color: #fff; background: var(--blue); }
-    .tab-btn[aria-selected="true"] .tab-ico { filter: grayscale(1) brightness(0) invert(1); }
-
-    .wrap { max-width: 1320px; padding: 0 24px; }
-    #app { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 0 22px; align-items: start; }
-    .daily-layout { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: 0 22px; align-items: start; }
-    .daily-main { display: block; grid-column: 1; min-width: 0; }
-    .daily-side { display: flex; flex-direction: column; grid-column: 2; min-width: 0; position: sticky; top: 142px; align-self: start; }
-    .daily-layout .header-card, .daily-layout .section-title, .daily-main > .card, .daily-side > .daily-wash, .daily-side > .daily-rent { position: static; grid-row: auto; align-self: auto; }
-
-    #app:has(> #cal) { grid-template-columns: 420px minmax(0, 1fr); gap: 0 24px; }
-    #cal { grid-column: 1; grid-row: 1; position: sticky; top: 142px; z-index: 2; }
-    #dayPane { grid-column: 2; grid-row: 1; min-width: 0; }
-    #dayPane .daily-layout { grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 0 18px; }
-    #dayPane .daily-side { top: 142px; }
-
-    #app > .search-count { grid-column: 1 / -1; }
-    #app > .card:has(.hist) {
+#v-dispatch .title-row{ display: contents; }
+#v-dispatch .title-row h1{ grid-column: 1; grid-row: 1; font-size: 26px; white-space: nowrap; }
+#v-dispatch #refreshBtn{ grid-column: 4; grid-row: 1; }
+#v-dispatch .search{ grid-column: 2; grid-row: 1; margin: 0; min-width: 0; }
+#v-dispatch .search-status{ grid-column: 2 / 4; grid-row: 2; padding: 0 4px; }
+#v-dispatch .segmented{ grid-column: 3; grid-row: 1; width: 210px; margin: 0; }
+#v-dispatch .wrap{ max-width: 1320px; padding: 0 24px; }
+#v-dispatch #app{ display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr); gap: 0 22px; align-items: start; }
+#v-dispatch .daily-layout{ grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: 0 22px; align-items: start; }
+#v-dispatch .daily-main{ display: block; grid-column: 1; min-width: 0; }
+#v-dispatch .daily-side{ display: flex; flex-direction: column; grid-column: 2; min-width: 0; position: sticky; top: 142px; align-self: start; }
+#v-dispatch .daily-layout .header-card,#v-dispatch .daily-layout .section-title,#v-dispatch .daily-main > .card,#v-dispatch .daily-side > .daily-wash,#v-dispatch .daily-side > .daily-rent{ position: static; grid-row: auto; align-self: auto; }
+#v-dispatch #app:has(> #cal){ grid-template-columns: 420px minmax(0, 1fr); gap: 0 24px; }
+#v-dispatch #cal{ grid-column: 1; grid-row: 1; position: sticky; top: 142px; z-index: 2; }
+#v-dispatch #dayPane{ grid-column: 2; grid-row: 1; min-width: 0; }
+#v-dispatch #dayPane .daily-layout{ grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 0 18px; }
+#v-dispatch #dayPane .daily-side{ top: 142px; }
+#v-dispatch #app > .search-count{ grid-column: 1 / -1; }
+#v-dispatch #app > .card:has(.hist){
       grid-column: 1 / -1; display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
     }
-    #app > .card:has(.hist) > .hist { min-width: 0; border-right: 0.5px solid var(--line); }
-    .sheet-backdrop { z-index: 60; }
-    .sheet {
+#v-dispatch #app > .card:has(.hist) > .hist{ min-width: 0; border-right: 0.5px solid var(--line); }
+#v-dispatch .sheet-backdrop{ z-index: 60; }
+#v-dispatch .sheet{
       left: 50%; right: auto; top: 50%; bottom: auto;
       width: min(520px, calc(100vw - 48px)); max-width: none; margin: 0;
       border-radius: 22px; padding: 24px;
       transform: translate(-50%, calc(-50% + 20px));
       box-shadow: 0 20px 70px rgba(0,0,0,.28);
     }
-    .sheet.show { transform: translate(-50%, -50%); }
-    .sheet .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .sheet .chip { padding: 10px 8px; }
-    .sheet-grab { display: none; }
-  }
+#v-dispatch .sheet.show{ transform: translate(-50%, -50%); }
+#v-dispatch .sheet .chips{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#v-dispatch .sheet .chip{ padding: 10px 8px; }
+#v-dispatch .sheet-grab{ display: none; }
+}
+
+/* ===== 調度看板套用報價頁的外觀 ===== */
+#v-dispatch{--bg:#f1f5f9;--card:#fff;--text:#1e293b;--text-2:#64748b;--text-3:#94a3b8;--line:#e2e8f0;--seg-bg:#e2e8f0;--seg-thumb:#fff;--blue:#2563eb;--green:#16a34a;--orange:#d97706;--red:#dc2626;--deliver-bg:#dbeafe;--deliver-fg:#1d4ed8;--return-bg:#fef3c7;--return-fg:#b45309;--shadow:0 2px 8px rgba(0,0,0,.06);--bar-bg:#f1f5f9;--card-glass:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--text)}
+#v-dispatch .card{background:#fff;border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#v-dispatch .topbar::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+#v-dispatch h1{font-size:20px;letter-spacing:0}
+#v-dispatch .copy-btn,#v-dispatch .sheet-done{border-radius:8px;box-shadow:none}
+#v-dispatch .seg-thumb{box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#v-dispatch .watermark-img{display:none}
+
 </style>
 </head>
 <body>
+<nav class="gnav" id="gnav" aria-label="主要分頁">
+  <button type="button" data-view="quote"><span>💲</span>租車報價</button>
+  <button type="button" data-view="daily"><span>📋</span>每日調度</button>
+  <button type="button" data-view="cal"><span>📅</span>月曆總覽</button>
+</nav>
 
-<div style="position:fixed;inset:0;pointer-events:none;z-index:0;display:flex;align-items:center;justify-content:center;"><img class="watermark-img" src="watermark.png" alt="watermark" onerror="this.style.display='none'"></div>
+<section class="view" id="v-quote" hidden>
+<div class="wrap">
+  <!-- 1. 門市優惠租車報價（上方試算區） -->
+  <div class="card">
+    <h2>
+      <span>🚗 門市優惠租車報價 <small id="priceVer" style="font-size:12px;color:#16a34a;font-weight:600"></small></span>
+      <button class="btn btn-amber" id="adminBtn" onclick="toggleAdmin()">⚙️ 管理價格 / 連假</button>
+    </h2>
+    <div id="cnyBanner" class="banner"></div>
+    <div class="grid">
+      <div><label>選擇車型</label><select id="car" onchange="calc()"></select></div>
+      <div><label>取車日期</label><input type="date" id="sD" onchange="calc()"></div>
+      <div><label>取車時間</label><input type="time" id="sT" value="10:00" onchange="calc()"></div>
+      <div><label>還車日期</label><input type="date" id="eD" onchange="calc()"></div>
+      <div><label>還車時間</label><input type="time" id="eT" value="10:00" onchange="calc()"></div>
+    </div>
+    <div id="stockMsg"></div>
+    <div id="warnBox" class="warn" style="display:none"></div>
+    <div class="res">
+      <div>
+        <div id="desc" style="font-weight:700;font-size:15px"></div>
+        <div id="det" style="font-size:13px;color:#334155;margin-top:4px;line-height:1.5"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="price" id="tot">$0</div>
+        <button class="btn" id="copyBtn" onclick="cp()">📋 複製報價</button>
+      </div>
+    </div>
+  </div>
 
+  <!-- 2. 價格與連假管理模式（內容由 app.js 產生，通過密碼驗證後顯示） -->
+  <div class="card admin-box" id="adminPanel"></div>
+
+  <!-- 3. 門市專案價格表 -->
+  <div class="card">
+    <h2>📋 門市專案價格表 <small style="font-size:12px;color:#64748b;font-weight:400">(點擊車型可快速帶入試算)</small></h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>級距</th><th>車型</th><th>排氣量/代碼</th><th>原價</th><th>平日</th><th>假日</th><th>連假</th><th>3天起</th><th>7天起</th><th>月租</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="note">
+      • <strong>計費規則</strong>：滿24小時算1天，超時無條件進位1天。含春節期間不適用3天起/7天起長天期優惠；一般平假日與國定連假滿3/7天，夾帶之平假日直接套用長天期優惠價。<br>
+      • <strong>營業時間</strong>：平日 09:00–17:00；假日/連假/春節 09:00–20:00（除夕及初二營業至 17:00，初一公休）。<br>
+      • <strong>里程與保險</strong>：一般車系限駛 400km/日（超額 $5/km）、附自負額 $3萬 丙式車體險；豪華車系限駛 300km/日（超額 $10/km）、附自負額 $5萬 丙式車體險（不附安心服務；本國籍提供吉時保、外籍加購 KLOOK 保險）。
+    </div>
+  </div>
+
+  <!-- 4. 車牌即時調度看板（甘特圖） -->
+  <div class="card">
+    <h2>
+      <span>📅 車牌即時調度看板 <small id="syncStat" style="font-size:12px;color:#64748b;font-weight:400">(同步中...)</small></span>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-gray" onclick="shiftGantt(-7)">◀ 前7天</button>
+        <button class="btn btn-gray" onclick="resetGantt()">對齊取車日</button>
+        <button class="btn btn-gray" onclick="shiftGantt(7)">後7天 ▶</button>
+      </div>
+    </h2>
+    <div class="scroll"><table id="ganttTbl"></table></div>
+    <div class="note">💡 <strong>調度規則</strong>：所有訂單還車後皆自動保留 <strong>2 小時清潔整備緩衝</strong>。<strong>黃底列</strong>為目前所選車款；綠底或黃底「空」代表可接單；紅底代表該時段已出租或整備中（括號內為整備完成可接單時間）。變更上方「取車日期」時看板會自動捲動對齊。</div>
+  </div>
+</div>
+
+</section>
+
+<section class="view" id="v-dispatch" hidden>
 <header class="topbar">
   <div class="topbar-inner">
     <div class="title-row">
@@ -630,22 +667,8 @@
       <button class="seg-btn" type="button" role="tab" data-offset="1" aria-selected="true">明天</button>
       <button class="seg-btn" type="button" role="tab" data-offset="2" aria-selected="false">後天</button>
     </div>
-    <nav class="tabbar" aria-label="主要分頁">
-  <div class="tabbar-inner" role="tablist">
-    <button class="tab-btn" type="button" role="tab" data-tab="daily" aria-selected="true">
-      <span class="tab-ico">📋</span><span class="tab-lbl">每日調度</span>
-    </button>
-    <button class="tab-btn" type="button" role="tab" data-tab="cal" aria-selected="false">
-      <span class="tab-ico">📅</span><span class="tab-lbl">月曆總覽</span>
-    </button>
-    <a class="tab-btn" href="../price/" onclick="event.preventDefault(); location.href = this.href">
-      <span class="tab-ico">💲</span><span class="tab-lbl">租車報價</span>
-    </a>
-  </div>
-</nav>
-  </div>
+    </div>
 </header>
-
 <main class="wrap" id="app" aria-live="polite" style="position: relative; z-index: 1;"></main>
 
 
@@ -671,1003 +694,35 @@
   </div>
 </div>
 
+
+</section>
+
 <script>
+/* 分頁切換：#quote / #daily / #cal；記住上次使用的分頁；調度看板第一次開啟時才載入資料 */
 (function () {
-  'use strict';
-
-  var API_URL = 'https://script.google.com/macros/s/AKfycbwNxd1BkqOeH5FQOqA3biPO-Dg7O51-Df9LrjE5Xj4eHd9ZUf8hn2x1srfDAPEaw5xvAg/exec';
-  var STAFF = ['小陳', '小慈', '阿紘', '阿潤', '姵蓉', '校長', 'Mandy', 'Maggie'];
-  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
-
-  var app = document.getElementById('app');
-  var refreshBtn = document.getElementById('refreshBtn');
-  var segWrap = document.getElementById('segWrap');
-  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
-  var segThumb = document.getElementById('segThumb');
-  var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tab-btn[data-tab]'));
-  var toastEl = document.getElementById('toast');
-
-  var now0 = new Date();
-  var state = {
-    tab: 'daily',
-    offset: 1,
-    events: null,
-    dotS: {}, dotE: {},
-    calYear: now0.getFullYear(),
-    calMonth: now0.getMonth(),
-    calSel: null,
-    currentT: null,
-    accOpen: false,
-    assignments: {},
-    loading: false,
-    query: '',
-    allEvents: null,
-    allLoading: false,
-    allError: false,
-    lastLoad: 0
-  };
-  var reqId = 0;
-  var toastTimer = null;
-
-  /* ---------- 員工通行碼 ---------- */
-  var PIN = '';
-  try { PIN = localStorage.getItem('cbi_pin') || ''; } catch (e) {}
-  function apiUrl(query) {
-    var q = [query, PIN ? 'pin=' + encodeURIComponent(PIN) : ''].filter(Boolean).join('&');
-    return API_URL + (q ? '?' + q : '');
+  var views = { quote: document.getElementById('v-quote'), dispatch: document.getElementById('v-dispatch') };
+  var btns = [].slice.call(document.querySelectorAll('#gnav button'));
+  function normal(v) { return v === 'quote' || v === 'daily' || v === 'cal' ? v : ''; }
+  function initial() {
+    var h = normal(location.hash.slice(1));
+    if (h) return h;
+    if (/[?&]tab=cal\b/.test(location.search)) return 'cal';
+    try { return normal(localStorage.getItem('cbi_view')) || 'daily'; } catch (e) { return 'daily'; }
   }
-  function askPin() {
-    var v = window.prompt('請輸入員工通行碼：');
-    if (!v || !v.trim()) return false;
-    PIN = v.trim();
-    try { localStorage.setItem('cbi_pin', PIN); } catch (e) {}
-    return true;
+  function show(v, fromHash) {
+    views.quote.hidden = v !== 'quote';
+    views.dispatch.hidden = v === 'quote';
+    btns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
+    if (v !== 'quote' && window.CBI_dispatch) window.CBI_dispatch.show(v);
+    try { localStorage.setItem('cbi_view', v); } catch (e) {}
+    if (!fromHash && location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    window.scrollTo(0, 0);
   }
-
-  /* ---------- 工具 ---------- */
-  function esc(v) {
-    return String(v == null ? '' : v)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function str(v) { return v == null ? '' : String(v).trim(); }
-  // 姓名斷詞（不分大小寫、忽略標點與順序），用來判斷兩段文字是不是同一個名字的不同拼法
-  function nameTokens(s) {
-    return String(s || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  }
-  function isDupName(inner, outer) {
-    var it = nameTokens(inner), ot = nameTokens(outer);
-    return it.length > 0 && it.every(function (t) { return ot.indexOf(t) !== -1; });
-  }
-  // 括號外若是車行／平台名稱（整個英文單字比對，避免 Oscar、Carter 這類人名誤判）
-  var VENDOR_RE = /\b(?:car|rental|rent|trip|klook|kkday|agency|travel)s?\b/i;
-  // 清理姓名，只留下真正來取車的客人：
-  //   無括號                          → 原文（去頭尾空白）
-  //   括號外是車行（Car/Rental/Trip…）→ 回傳括號內  例：Trip Car Rental（ANDREI KUVSHINOV） → ANDREI KUVSHINOV
-  //   其他（重複姓名）                → 回傳括號外  例：NG SAY WENG（SAY WENG NG） → NG SAY WENG
-  function formatGuestName(rawName) {
-    var s = str(rawName);
-    if (!s) return '';
-    var m = s.match(/^([^（(]*)[（(]([^）)]*)[）)]/);
-    if (!m) return s.replace(/\s+/g, ' ').trim();
-    var outside = m[1].replace(/\s+/g, ' ').trim();
-    var inside = m[2].replace(/\s+/g, ' ').trim();
-    var pick = (outside && VENDOR_RE.test(outside)) ? (inside || outside) : (outside || inside);
-    return pick;
-  }
-  function nameDisplay(e) {
-    var g = formatGuestName(e.guestName), c = formatGuestName(e.customer);
-    if (c && !isDupName(c, g) && !isDupName(g, c)) return g ? g + '（' + c + '）' : c;
-    return g || c;
-  }
-  function rowName(e) { return formatGuestName(e.guestName) || formatGuestName(e.customer); }
-  function visitBadgeHTML(e) {
-    var cnt = Number(e && e.visitCount);
-    if (cnt >= 2) {
-      return '<span class="visit-badge old">舊客·' + cnt + '次</span>';
-    }
-    return '<span class="visit-badge new">新客</span>';
-  }
-
-  function pad2(n) { return (n < 10 ? '0' : '') + n; }
-  function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-  function parseYMD(s) {
-    var p = String(s).split('-');
-    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  }
-  function addDays(s, n) { var d = parseYMD(s); d.setDate(d.getDate() + n); return ymd(d); }
-  function todayYMD() { return ymd(new Date()); }
-  function mdLabel(s) { var p = String(s).split('-'); return Number(p[1]) + '/' + Number(p[2]); }
-  function headerFor(T) {
-    var d = parseYMD(T);
-    return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）當日行程';
-  }
-  function timeKey(t) { return String(t || '').replace(/[^\d]/g, ''); }
-
-  /* ---------- 指派（雲端同步） ---------- */
-  var pending = {};
-  var failed = {};
-  var syncCount = 0;
-  var syncHideTimer = null;
-  var syncBadge = document.getElementById('syncBadge');
-
-  function normStaff(v) {
-    var arr = [];
-    if (Array.isArray(v)) arr = v;
-    else if (typeof v === 'string') arr = v.split(/[、,，]/);
-    return arr.map(function (s) { return String(s).trim(); }).filter(Boolean);
-  }
-  function getAssign(key) { return normStaff(state.assignments[key]); }
-  function setAssign(key, arr) { state.assignments[key] = arr.slice(); }
-
-  function showSync(kind, text) {
-    clearTimeout(syncHideTimer);
-    syncBadge.className = 'sync-badge show ' + kind;
-    syncBadge.textContent = text;
-    if (kind === 'ok') {
-      syncHideTimer = setTimeout(function () { syncBadge.classList.remove('show'); }, 1600);
-    }
-  }
-
-  function postAssign(key, arr) {
-    pending[key] = (pending[key] || 0) + 1;
-    syncCount++;
-    delete failed[key];
-    showSync('busy', '同步中...');
-
-    fetch(API_URL, { method: 'POST', body: JSON.stringify({ key: key, staff: arr, pin: PIN }) })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        if (!data || !data.ok) throw new Error((data && (data.error || data.msg)) || '儲存失敗');
-      })
-      .catch(function (err) {
-        failed[key] = arr;
-        if (err && err.message === 'AUTH') askPin();
-      })
-      .then(function () {
-        pending[key]--;
-        if (!pending[key]) delete pending[key];
-        syncCount--;
-        if (syncCount === 0) {
-          if (Object.keys(failed).length) showSync('err', '同步失敗，點此重試');
-          else showSync('ok', '已同步 ✓');
-        }
-      });
-  }
-
-  syncBadge.addEventListener('click', function () {
-    if (!syncBadge.classList.contains('err')) return;
-    Object.keys(failed).forEach(function (k) { postAssign(k, failed[k]); });
-  });
-
-  function syncIfChanged() {
-    if (!sheetKey) return;
-    var cur = sheetSel.join('\u0001');
-    if (cur === sheetSynced) return;
-    sheetSynced = cur;
-    postAssign(sheetKey, sheetSel.slice());
-  }
-  function updateAssignBtns(key) {
-    var names = getAssign(key);
-    Array.prototype.forEach.call(document.querySelectorAll('.assign-btn'), function (b) {
-      if (b.dataset.key === key) {
-        b.textContent = names.length ? names.join('、') : '+ 指派';
-        b.classList.toggle('has', names.length > 0);
-      }
-    });
-  }
-
-  /* ---------- 日期分類計算 ---------- */
-  function computeDay(T) {
-    var evs = state.events || [];
-    var tasks = [];
-    evs.forEach(function (e) {
-      if (e.startYMD === T) tasks.push({ type: '交車', time: str(e.startTime), loc: str(e.pickupLoc), ev: e });
-      if (e.endYMD === T) tasks.push({ type: '還車', time: str(e.endTime), loc: str(e.returnLoc), ev: e });
-    });
-    tasks.sort(function (a, b) {
-      var x = timeKey(a.time), y = timeKey(b.time);
-      return x < y ? -1 : x > y ? 1 : 0;
-    });
-
-    var next = addDays(T, 1), seen = {}, wash = [];
-    evs.forEach(function (e) {
-      var p = str(e.plate);
-      if (e.startYMD === next && p && !seen[p]) { seen[p] = 1; wash.push(p); }
-    });
-
-    var rent = evs.filter(function (e) { return e.startYMD < T && e.endYMD > T; })
-      .sort(function (a, b) { return (Number(a.endMs) || 0) - (Number(b.endMs) || 0); });
-
-    return { tasks: tasks, wash: wash, rent: rent };
-  }
-
-  function buildDots() {
-    state.dotS = {}; state.dotE = {};
-    (state.events || []).forEach(function (e) {
-      if (e.startYMD) state.dotS[e.startYMD] = true;
-      if (e.endYMD) state.dotE[e.endYMD] = true;
-    });
-  }
-
-  function buildCopyText(T) {
-    var d = computeDay(T);
-    var lines = [headerFor(T)];
-    d.tasks.forEach(function (t) {
-      var names = getAssign(t.ev.id + '_' + t.type);
-      lines.push(t.time + ' ' + t.loc + t.type + ' ' + str(t.ev.plate) + (names.length ? ' -' + names.join('、') : ''));
-    });
-    lines.push('洗/ ' + (d.wash.length ? d.wash.join('/ ') : '無'));
-    return lines.join('\n');
-  }
-
-  /* ---------- 詳細資訊卡 ---------- */
-  var CHEV = '<svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-
-  function insClass(s) {
-    if (s.indexOf('✅') !== -1) return 'ok';
-    if (s.indexOf('❌') !== -1) return 'bad';
-    if (s.indexOf('⚠') !== -1) return 'warn';
-    return '';
-  }
-
-  function infoGridHTML(x) {
-    var name = nameDisplay(x), nat = str(x.nationality), oid = str(x.orderId), ins = str(x.insurance);
-    if (!name && !nat && !oid && !ins && x.visitCount == null) return '';
-    var dash = '<span class="info-value dim">—</span>';
-    var natHTML = nat ? '<span class="nat-badge">' + esc(nat) + '</span>' : dash;
-    var insHTML = ins ? '<span class="pill ' + insClass(ins) + '">' + esc(ins) + '</span>' : dash;
-    var nameCellHTML = name
-      ? '<div class="name-wrap"><span class="info-value">' + esc(name) + '</span>' + visitBadgeHTML(x) + '</div>'
-      : '<div class="name-wrap">' + dash + visitBadgeHTML(x) + '</div>';
-    return '<div class="info-grid">' +
-      '<div class="info-cell"><div class="info-label">姓名</div>' + nameCellHTML + '</div>' +
-      '<div class="info-cell"><div class="info-label">國籍</div>' + natHTML + '</div>' +
-      '<div class="info-cell"><div class="info-label">訂單編號</div>' + (oid ? '<div class="info-value mono">' + esc(oid) + '</div>' : dash) + '</div>' +
-      '<div class="info-cell"><div class="info-label">平台保險</div>' + insHTML + '</div>' +
-    '</div>';
-  }
-
-  function flightHTML(x, mode) {
-    var arr = str(x.arrFlight), dep = str(x.depFlight), code = str(x.flightCode);
-    var items = [];
-    if (mode === 'rent') {
-      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
-      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
-    } else if (mode === '交車') {
-      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
-    } else {
-      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
-    }
-    if (!items.length) return '';
-    return items.map(function (it, i) {
-      var m = it.text.match(/([A-Za-z]{2})\s*(\d{2,4})/), c = m ? (m[1] + m[2]).toUpperCase() : (i === 0 ? code : '');
-      var link = c
-        ? '<a class="flight-link" href="https://www.google.com/search?q=' + encodeURIComponent(c) +
-          '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">查即時動態 ↗</a>'
-        : '';
-      return '<div class="flight-card ' + it.cls + '">' +
-        '<div class="flight-body"><div class="flight-title">' + it.title + '</div>' +
-        '<div class="flight-text">' + esc(it.text) + '</div></div>' + link + '</div>';
-    }).join('');
-  }
-
-  function detailHTML(x, mode) {
-    var phone = str(x.phone);
-    var tel = phone.replace(/[^\d+]/g, '');
-    var desc = str(x.description);
-    return '<div class="detail"><div class="detail-inner"><div class="detail-card">' +
-      infoGridHTML(x) +
-      flightHTML(x, mode) +
-      (tel ? '<a class="call-btn" href="tel:' + esc(tel) + '">📞 撥打電話：' + esc(phone) + '</a>' : '') +
-      '<div class="desc' + (desc ? '' : ' none') + '">' + (desc ? esc(desc) : '無詳細備註') + '</div>' +
-    '</div></div></div>';
-  }
-
-  /* ---------- 列表項目 ---------- */
-  function taskHTML(t) {
-    var e = t.ev;
-    var isDeliver = t.type === '交車';
-    var key = e.id + '_' + t.type;
-    var names = getAssign(key);
-    var title = t.time + ' ' + t.loc + t.type + ' ' + str(e.plate);
-    return '<div class="item"><div class="task row" role="button" tabindex="0" aria-expanded="false">' +
-      '<span class="tag ' + (isDeliver ? 'deliver' : 'return') + '">' + esc(t.type) + '</span>' +
-      '<div class="task-main">' +
-        '<div class="task-top"><span class="task-time">' + esc(t.time) + '</span>' +
-                   (rowName(e) ? '<span class="task-cust">' + esc(rowName(e)) + '</span>' : '') + '</div>' +
-
-        '<div class="task-sub"><span class="task-loc">' + esc(t.loc) + '</span><span class="task-plate">' + esc(str(e.plate)) + '</span></div>' +
-      '</div>' +
-      '<button class="assign-btn' + (names.length ? ' has' : '') + '" type="button" data-key="' + esc(key) + '" data-title="' + esc(title) + '">' +
-        (names.length ? esc(names.join('、')) : '+ 指派') + '</button>' +
-      CHEV +
-    '</div>' + detailHTML(e, t.type) + '</div>';
-  }
-
-  function rentHTML(r) {
-    return '<div class="rent">' +
-      '<div class="rent-head row" role="button" tabindex="0" aria-expanded="false">' +
-        '<div class="rent-info">' +
-          '<div class="rent-plate">' + esc(str(r.plate)) + '</div>' +
-          '<div class="rent-row"><span class="k out">取車</span><span class="v">' + esc(mdLabel(r.startYMD) + ' ' + str(r.startTime) + ' ' + str(r.pickupLoc) + '出') + '</span></div>' +
-          '<div class="rent-row"><span class="k in">還車</span><span class="v">' + esc(mdLabel(r.endYMD) + ' ' + str(r.endTime) + ' ' + str(r.returnLoc) + '還') + '</span></div>' +
-        '</div>' + CHEV +
-      '</div>' + detailHTML(r, 'rent') +
-    '</div>';
-  }
-
-  function dayViewHTML(T) {
-    state.currentT = T;
-    var d = computeDay(T);
-    var html = '<div class="daily-layout"><div class="daily-main">';
-
-    html += '<div class="section-title"><span>交車 / 還車行程</span><span class="count">' + d.tasks.length + ' 筆</span></div>';
-    html += '<section class="card fade-in">' +
-      (d.tasks.length ? d.tasks.map(taskHTML).join('') : '<div class="empty">無交還車行程</div>') + '</section>';
-
-    html += '</div><div class="daily-side">';
-    html += '<section class="card card-pad header-card fade-in">' +
-      '<div><div class="header-label">調度日期<span id="holSlot">' + holPillHTML(T) + '</span></div><div class="header-date">' + esc(headerFor(T)) + '</div></div>' +
-      '<button class="copy-btn" id="copyBtn" type="button">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>' +
-        '<span id="copyLabel">複製清單</span></button>' +
-    '</section>';
-
-    html += '<section class="card card-pad fade-in daily-wash">' +
-      '<div class="wash-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10a6 6 0 0 1-12 0c0-3.5 3-6 6-10z"/></svg>洗車清單</div>' +
-      (d.wash.length
-        ? '<div class="badges">' + d.wash.map(function (p) { return '<span class="badge">' + esc(p) + '</span>'; }).join('') + '</div>'
-        : '<div class="wash-empty">無需洗車</div>') +
-    '</section>';
-
-    html += '<section class="card fade-in daily-rent">' +
-      '<button class="acc-btn" type="button" aria-expanded="' + state.accOpen + '">' +
-        '<span class="acc-title">租賃中車輛（共 ' + d.rent.length + ' 台）</span>' +
-        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>' +
-      '</button>' +
-      '<div class="acc-body' + (state.accOpen ? ' open' : '') + '"><div class="acc-inner">' +
-        (d.rent.length ? d.rent.map(rentHTML).join('') : '<div class="empty">目前無租賃中車輛</div>') +
-      '</div></div>' +
-    '</section>';
-
-    return html + '</div></div>';
-  }
-
-    /* ---------- 國定假日（行政院人事行政總處辦公日曆）---------- */
-  // 保底資料（2026、2027）：API 還沒載入或離線時也能立刻顯示
-  var HOL_FALLBACK = {
-    2026: [['01-01', '01-01', '元旦'], ['02-14', '02-22', '春節'], ['02-27', '03-01', '和平紀念日'],
-           ['04-03', '04-06', '兒童節／清明節'], ['05-01', '05-03', '勞動節'], ['06-19', '06-21', '端午節'],
-           ['09-25', '09-28', '中秋節／教師節'], ['10-09', '10-11', '國慶日'], ['10-24', '10-26', '光復節'],
-           ['12-25', '12-27', '行憲紀念日']],
-    2027: [['01-01', '01-03', '元旦'], ['02-04', '02-10', '春節'], ['02-27', '03-01', '和平紀念日'],
-           ['04-03', '04-06', '兒童節／清明節'], ['04-30', '05-02', '勞動節'], ['06-09', '06-09', '端午節'],
-           ['09-15', '09-15', '中秋節'], ['09-28', '09-28', '教師節'], ['10-09', '10-11', '國慶日'],
-           ['10-23', '10-25', '光復節'], ['12-24', '12-26', '行憲紀念日'], ['12-31', '12-31', '2028元旦補假']]
-  };
-  var holApi = function (y) { return 'https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/' + y + '.json'; };
-  var holMaps = {};   // 年份 → { 'YYYY-MM-DD': 假日名稱 }（記憶體快取，同年只請求一次）
-  var holState = {};  // 年份 → { s: 'loading' | 'ok' | 'fail', t: 時間 }
-  var HOL_GENERIC = /^(補假|調整放假|彈性放假|補休)$/;
-
-  Object.keys(HOL_FALLBACK).forEach(function (y) {
-    var map = {};
-    HOL_FALLBACK[y].forEach(function (r) {
-      var a = parseYMD(y + '-' + r[0]), b = parseYMD(y + '-' + r[1]);
-      for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) map[ymd(d)] = r[2];
-    });
-    holMaps[y] = map;
-  });
-
-  function holidayName(s) {
-    var m = holMaps[String(s).slice(0, 4)];
-    return (m && m[s]) || '';
-  }
-  function holPillHTML(T) {
-    var n = holidayName(T);
-    return n ? '<span class="hol-pill">' + esc(n) + '</span>' : '';
-  }
-  function refreshHolPill() {
-    var el = document.getElementById('holSlot');
-    if (el && state.currentT) el.innerHTML = holPillHTML(state.currentT);
-  }
-
-  // 連假中的某一天要顯示什麼名稱：自己的備註優先；補假這類泛稱就掛上最近的節日名
-  function holRunName(run, i) {
-    var own = run[i].n, best = '';
-    for (var k = 0; k < run.length && !best; k++) {
-      var a = run[i - k], b = run[i + k];
-      if (a && a.n && !HOL_GENERIC.test(a.n)) best = a.n;
-      else if (b && b.n && !HOL_GENERIC.test(b.n)) best = b.n;
-    }
-    if (!own) return best || run.filter(function (r) { return r.n; })[0].n;
-    if (HOL_GENERIC.test(own)) return best ? best + '（' + own + '）' : own;
-    return own;
-  }
-
-  // 解析整年資料：isHoliday 為 true 且「這段連續休假」裡至少有一天有節日名稱，才算國定假日／連假
-  // （單純的週六日、沒有任何節日名稱的連續假日不標示；連假中沒備註的週六日會跟著標示）
-  function parseHolidayData(arr) {
-    if (!Array.isArray(arr)) return null;
-    var days = [];
-    arr.forEach(function (x) {
-      if (!x) return;
-      var d = String(x.date == null ? '' : x.date).replace(/\D/g, '');   // 支援 20260101 與 2026-01-01
-      if (d.length !== 8) return;
-      days.push({ d: d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8), h: x.isHoliday === true, n: str(x.description) });
-    });
-    days.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-
-    var map = {}, run = [];
-    function flush() {
-      if (run.some(function (r) { return r.n; })) run.forEach(function (r, i) { map[r.d] = holRunName(run, i); });
-      run = [];
-    }
-    days.forEach(function (x) {
-      if (x.h && run.length && addDays(run[run.length - 1].d, 1) === x.d) run.push(x);
-      else { flush(); if (x.h) run.push(x); }
-    });
-    flush();
-    return map;
-  }
-
-  function ensureHolidays(year) {
-    var st = holState[year];
-    if (st && (st.s === 'loading' || st.s === 'ok' || (st.s === 'fail' && Date.now() - st.t < 30000))) return;
-    holState[year] = { s: 'loading', t: Date.now() };
-    fetch(holApi(year))
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (arr) {
-        var map = parseHolidayData(arr);
-        if (!map || !Object.keys(map).length) throw new Error('empty');
-        holMaps[year] = map;
-        holState[year] = { s: 'ok', t: Date.now() };
-        if (state.tab === 'cal' && !state.query.trim() && year === state.calYear) renderCal();
-        refreshHolPill();
-      })
-      .catch(function () { holState[year] = { s: 'fail', t: Date.now() }; });   // 失敗就繼續用保底資料
-  }
-
-  /* ---------- 月曆 ---------- */
-  function calHTML() {
-    var y = state.calYear, m = state.calMonth, today = todayYMD();
-    var first = new Date(y, m, 1).getDay();
-    var n = new Date(y, m + 1, 0).getDate();
-    var h = '<div class="cal-head"><div class="cal-title">' + y + '年' + (m + 1) + '月</div>' +
-      '<div class="cal-actions">' +
-        '<button class="cal-today" type="button" data-act="today">今天</button>' +
-        '<button class="cal-nav" type="button" data-dir="-1" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-        '<button class="cal-nav" type="button" data-dir="1" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>' +
-      '</div></div>';
-    h += '<div class="cal-week">' + WEEK.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '</div>';
-    h += '<div class="cal-grid">';
-    for (var i = 0; i < first; i++) h += '<span class="day empty"></span>';
-    for (var d = 1; d <= n; d++) {
-      var s = y + '-' + pad2(m + 1) + '-' + pad2(d);
-      var hn = holidayName(s);
-      var cls = 'day' + (hn ? ' holiday' : '') + (s === today ? ' today' : '') + (s === state.calSel ? ' sel' : '');
-      h += '<button class="' + cls + '" type="button" data-ymd="' + s + '"' +
-        (hn ? ' title="' + esc(hn) + '" aria-label="' + (m + 1) + '月' + d + '日 ' + esc(hn) + '"' : '') + '>' +
-        '<span class="num">' + d + '</span>' +
-        '<span class="dots">' + (state.dotS[s] ? '<i class="dot b"></i>' : '') + (state.dotE[s] ? '<i class="dot o"></i>' : '') + '</span>' +
-      '</button>';
-    }
-    h += '</div>';
-    h += '<div class="cal-legend"><span><i class="dot b"></i>交車</span><span><i class="dot o"></i>還車</span><span><i class="hol-box"></i>國定假日</span></div>';
-    return h;
-  }
-
-  function renderCal() {
-    var el = document.getElementById('cal');
-    if (el) el.innerHTML = calHTML();
-    ensureHolidays(state.calYear);   // 開啟月曆或切換年份時，自動抓該年度行事曆
-  }
-  function renderDayPane() {
-    var el = document.getElementById('dayPane');
-    if (el) el.innerHTML = dayViewHTML(state.calSel);
-  }
-
-  /* ---------- 主繪製 ---------- */
-  function renderLoading() {
-    app.innerHTML = '<div class="loading"><div class="spinner"></div><div>讀取中…</div></div>';
-  }
-  function renderError(msg) {
-    app.innerHTML = '<div class="card error fade-in"><p>' + esc(msg || '載入失敗，請稍後再試') +
-      '</p><button class="retry" type="button">重新載入</button></div>';
-  }
-
-  function render() {
-    if (state.query.trim()) { renderSearch(); return; }
-    if (!state.events) return;
-    if (state.tab === 'daily') {
-      var T = addDays(todayYMD(), state.offset);
-      app.innerHTML = dayViewHTML(T);
-    } else {
-      if (!state.calSel) state.calSel = todayYMD();
-      app.innerHTML = '<section class="card cal fade-in" id="cal">' + calHTML() + '</section><div id="dayPane">' + dayViewHTML(state.calSel) + '</div>';
-      ensureHolidays(state.calYear);
-    }
-  }
-
-  function updateSegment() {
-    segBtns.forEach(function (b) { b.setAttribute('aria-selected', String(Number(b.dataset.offset) === state.offset)); });
-    segThumb.style.transform = 'translateX(' + (state.offset * 100) + '%)';
-  }
-  function updateTabs() {
-    tabBtns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)); });
-    segWrap.style.display = (state.tab === 'daily' && !state.query.trim()) ? '' : 'none';
-  }
-
-  /* ---------- 載入資料 ---------- */
-  // 標記「取消」的訂單不列入交還車、洗車、租賃中（歷史搜尋仍查得到）
-  function notCancelled(e) {
-    return !e.cancelled && !/取消/.test([e.plate, e.pickupLoc, e.customer].join(' '));
-  }
-
-  function load(silent) {
-    var myId = ++reqId;
-    refreshBtn.classList.add('spinning');
-    state.loading = true;
-    var quiet = silent && state.events;
-    if (!quiet && !state.query.trim()) renderLoading();
-
-    fetch(apiUrl(''))
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        if (myId !== reqId) return;
-        if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
-        state.events = data.events.filter(notCancelled);
-
-        var cloud = (data.assignments && typeof data.assignments === 'object') ? data.assignments : {};
-        var merged = {};
-        Object.keys(cloud).forEach(function (k) { merged[k] = normStaff(cloud[k]); });
-        Object.keys(pending).forEach(function (k) { merged[k] = state.assignments[k] || []; });
-        Object.keys(failed).forEach(function (k) { merged[k] = failed[k]; });
-        state.assignments = merged;
-
-        state.lastLoad = Date.now();
-        buildDots();
-        render();
-      })
-      .catch(function (err) {
-        if (myId !== reqId) return;
-        if (err && err.message === 'AUTH') {
-          if (askPin()) setTimeout(function () { load(silent); }, 0);
-          else renderError('需要員工通行碼才能查看');
-          return;
-        }
-        if (quiet || state.query.trim()) showToast('更新失敗');
-        else renderError('載入失敗：' + (err && err.message ? err.message : '網路異常'));
-      })
-      .then(function () {
-        if (myId === reqId) { refreshBtn.classList.remove('spinning'); state.loading = false; }
-      });
-  }
-
-  /* ---------- 複製 ---------- */
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    ta.setSelectionRange(0, text.length);
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
-    return ok;
-  }
-
-  function onCopy(btn) {
-    if (!state.currentT) return;
-    var text = buildCopyText(state.currentT);
-    var label = btn.querySelector('#copyLabel');
-
-    function success() {
-      showToast('已複製！');
-      btn.classList.add('done');
-      if (label) label.textContent = '已複製！';
-      setTimeout(function () {
-        btn.classList.remove('done');
-        if (label) label.textContent = '複製清單';
-      }, 1800);
-    }
-    function fail() { showToast('複製失敗，請手動選取'); }
-
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(success, function () { fallbackCopy(text) ? success() : fail(); });
-    } else {
-      fallbackCopy(text) ? success() : fail();
-    }
-  }
-
-  function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
-  }
-
-  /* ---------- 指派選單 ---------- */
-  var sheet = document.getElementById('sheet');
-  var sheetBackdrop = document.getElementById('sheetBackdrop');
-  var sheetChips = document.getElementById('sheetChips');
-  var sheetSub = document.getElementById('sheetSub');
-  var customInput = document.getElementById('customInput');
-  var sheetKey = null, sheetSel = [], sheetSynced = '';
-
-  function renderSheet() {
-    var names = STAFF.slice();
-    sheetSel.forEach(function (n) { if (names.indexOf(n) === -1) names.push(n); });
-    sheetChips.innerHTML = names.map(function (n) {
-      var on = sheetSel.indexOf(n) !== -1;
-      return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-name="' + esc(n) + '" aria-pressed="' + on + '">' +
-        (on ? '✓ ' : '') + esc(n) + '</button>';
-    }).join('');
-  }
-  function persistSheet() {
-    sheetSel = STAFF.filter(function (n) { return sheetSel.indexOf(n) !== -1; })
-      .concat(sheetSel.filter(function (n) { return STAFF.indexOf(n) === -1; }));
-    setAssign(sheetKey, sheetSel);
-    updateAssignBtns(sheetKey);
-    renderSheet();
-  }
-  function openSheet(key, title) {
-    sheetKey = key;
-    sheetSel = getAssign(key);
-    sheetSynced = sheetSel.join('\u0001');
-    sheetSub.textContent = title || '';
-    customInput.value = '';
-    renderSheet();
-    sheetBackdrop.classList.add('show');
-    sheet.classList.add('show');
-  }
-  function closeSheet() {
-    syncIfChanged();
-    sheet.classList.remove('show');
-    sheetBackdrop.classList.remove('show');
-    customInput.blur();
-    sheetKey = null;
-  }
-  function addCustom() {
-    var v = customInput.value.trim();
-    if (!v || !sheetKey) return;
-    if (sheetSel.indexOf(v) === -1) sheetSel.push(v);
-    customInput.value = '';
-    persistSheet();
-  }
-
-  sheetChips.addEventListener('click', function (e) {
-    var chip = e.target.closest('.chip');
-    if (!chip || !sheetKey) return;
-    var n = chip.dataset.name, i = sheetSel.indexOf(n);
-    if (i === -1) sheetSel.push(n); else sheetSel.splice(i, 1);
-    persistSheet();
-  });
-  document.getElementById('customAdd').addEventListener('click', addCustom);
-  customInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
-  });
-  document.getElementById('sheetClear').addEventListener('click', function () {
-    if (!sheetKey) return;
-    sheetSel = [];
-    persistSheet();
-    syncIfChanged();
-  });
-  document.getElementById('sheetDone').addEventListener('click', closeSheet);
-  document.getElementById('sheetClose').addEventListener('click', closeSheet);
-  sheetBackdrop.addEventListener('click', closeSheet);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheetKey) closeSheet(); });
-
-  /* ---------- 事件委派 ---------- */
-  function toggleRow(row) {
-    var open = row.getAttribute('aria-expanded') !== 'true';
-    row.setAttribute('aria-expanded', String(open));
-    var detail = row.nextElementSibling;
-    if (detail && detail.classList.contains('detail')) detail.classList.toggle('open', open);
-  }
-
-  app.addEventListener('click', function (e) {
-    var t = e.target;
-
-    var ab = t.closest('.assign-btn');
-    if (ab) { openSheet(ab.dataset.key, ab.dataset.title); return; }
-
-    var cb = t.closest('.copy-btn');
-    if (cb) { onCopy(cb); return; }
-
-    var rt = t.closest('.retry');
-    if (rt) { load(); return; }
-
-    var acc = t.closest('.acc-btn');
-    if (acc) {
-      state.accOpen = !state.accOpen;
-      acc.setAttribute('aria-expanded', String(state.accOpen));
-      var body = acc.nextElementSibling;
-      if (body) body.classList.toggle('open', state.accOpen);
-      return;
-    }
-
-    var day = t.closest('.day[data-ymd]');
-    if (day) {
-      state.calSel = day.dataset.ymd;
-      renderCal();
-      renderDayPane();
-      return;
-    }
-
-    var nav = t.closest('.cal-nav');
-    if (nav) {
-      var m = state.calMonth + Number(nav.dataset.dir), y = state.calYear;
-      if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
-      state.calMonth = m; state.calYear = y;
-      renderCal();
-      return;
-    }
-
-    if (t.closest('.cal-today')) {
-      var n = new Date();
-      state.calYear = n.getFullYear(); state.calMonth = n.getMonth(); state.calSel = ymd(n);
-      renderCal();
-      renderDayPane();
-      return;
-    }
-
-    var row = t.closest('.row');
-    if (row && app.contains(row)) toggleRow(row);
-  });
-
-  app.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    var row = e.target.closest && e.target.closest('.row');
-    if (row && e.target === row) { e.preventDefault(); toggleRow(row); }
-  });
-
-  segBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var o = Number(b.dataset.offset);
-      if (o === state.offset) return;
-      state.offset = o;
-      updateSegment();
-      render();
-    });
-  });
-
-  tabBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var hadQuery = !!state.query.trim();
-      if (hadQuery) clearSearch();
-      if (b.dataset.tab === state.tab) {
-        if (!hadQuery) window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      state.tab = b.dataset.tab;
-      updateTabs();
-      render();
-      window.scrollTo(0, 0);
-    });
-  });
-
-  refreshBtn.addEventListener('click', function () {
-    load();
-    if (state.allEvents || state.query.trim()) {
-      state.allEvents = null;
-      if (state.query.trim()) loadAll();
-    }
-  });
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.events && Date.now() - state.lastLoad > 60 * 1000) load(true);
-  });
-
-  /* ---------- 2023 至今全歷史搜尋 ---------- */
-  var RESULT_LIMIT = 100;
-  var searchBox = document.getElementById('searchBox');
-  var searchInput = document.getElementById('searchInput');
-  var searchClearBtn = document.getElementById('searchClear');
-  var searchStatus = document.getElementById('searchStatus');
-  var searchTimer = null;
-  var allReq = 0;
-
-  function showSearchStatus(kind) {
-    searchStatus.className = 'search-status' + (kind ? ' show ' + kind : '');
-    if (kind === 'loading') searchStatus.innerHTML = '<span class="mini-spin"></span><span>正在載入 2023 年至今完整歷史紀錄...</span>';
-    else if (kind === 'err') searchStatus.textContent = '載入歷史紀錄失敗，點此重試';
-    else searchStatus.textContent = '';
-  }
-
-  function loadAll() {
-    var my = ++allReq;
-    state.allLoading = true;
-    state.allError = false;
-    showSearchStatus('loading');
-
-    fetch(apiUrl('mode=all'))
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        if (my !== allReq) return;
-        if (!data || !Array.isArray(data.events)) throw new Error(data && data.error ? data.error : '資料格式錯誤');
-        state.allEvents = data.events;
-        var pm = {};
-        data.events.forEach(function (e) {
-          var k = phoneKey(e.phone);
-          if (k) (pm[k] = pm[k] || []).push(e);
-        });
-        state.phoneMap = pm;
-        state.allLoading = false;
-        showSearchStatus('');
-        clearTimeout(searchTimer);
-        if (state.query.trim()) render();
-      })
-      .catch(function (err) {
-        if (my !== allReq) return;
-        if (err && err.message === 'AUTH' && askPin()) { loadAll(); return; }
-        state.allLoading = false;
-        state.allError = true;
-        showSearchStatus('err');
-        clearTimeout(searchTimer);
-        if (state.query.trim()) render();
-      });
-  }
-
-  function ensureAll() {
-    if (state.allEvents || state.allLoading) return;
-    loadAll();
-  }
-
-  function phoneKey(p) {
-    var d = String(p == null ? '' : p).replace(/\D/g, '');
-    return d.length >= 9 ? d.slice(-9) : '';
-  }
-
-  function hayOf(e) {
-    if (e._h === undefined) {
-      var h = [e.guestName, e.customer, e.phone, e.plate, e.orderId, e.description].map(str).join('\n').toLowerCase();
-      e._h = h;
-      e._hc = h.replace(/[\s\-\/]/g, '');
-    }
-  }
-
-  function searchEvents(q) {
-    var ql = q.toLowerCase();
-    var tokens = ql.split(/[\s\/\-]+/).filter(Boolean);
-    if (!tokens.length) return [];
-    var qc = ql.replace(/[\s\-\/]/g, '');
-
-    var direct = state.allEvents.filter(function (e) {
-      hayOf(e);
-      return tokens.every(function (t) { return e._h.indexOf(t) !== -1; }) ||
-        (qc && e._hc.indexOf(qc) !== -1);
-    });
-
-    var seen = new Set(direct);
-    var items = direct.map(function (e) { return { e: e, rel: false }; });
-
-    var keys = {};
-    direct.forEach(function (e) { var k = phoneKey(e.phone); if (k) keys[k] = true; });
-    var pmap = state.phoneMap || {};
-    Object.keys(keys).forEach(function (k) {
-      (pmap[k] || []).forEach(function (e) {
-        if (!seen.has(e)) { seen.add(e); items.push({ e: e, rel: true }); }
-      });
-    });
-
-    items.sort(function (a, b) {
-      var A = str(a.e.startYMD), B = str(b.e.startYMD);
-      if (A !== B) return A < B ? 1 : -1;
-      var ta = timeKey(a.e.startTime), tb = timeKey(b.e.startTime);
-      return ta < tb ? 1 : ta > tb ? -1 : 0;
-    });
-    return items;
-  }
-
-  function histHTML(e, rel) {
-    var guest = nameDisplay(e);
-    return '<div class="rent hist">' +
-      '<div class="rent-head row" role="button" tabindex="0" aria-expanded="false">' +
-        '<div class="rent-info">' +
-          '<div class="hist-top"><span class="hist-range">' + esc(str(e.startYMD)) + ' ～ ' + esc(str(e.endYMD)) + '</span>' +
-            (rel ? '<span class="rel-tag">🔗 同號碼關聯紀錄</span>' : '') + '</div>' +
-          '<div class="hist-line"><span class="hist-plate">' + esc(str(e.plate)) + '</span>' +
-            (guest ? '<span class="hist-guest">' + esc(guest) + '</span>' : '') + '</div>' +
-          '<div class="rent-row"><span class="k out">取車</span><span class="v">' + esc(str(e.pickupLoc) || '—') + '</span></div>' +
-          '<div class="rent-row"><span class="k in">還車</span><span class="v">' + esc(str(e.returnLoc) || '—') + '</span></div>' +
-        '</div>' + CHEV +
-      '</div>' + detailHTML(e, 'rent') +
-    '</div>';
-  }
-
-  function renderSearch() {
-    if (!state.allEvents) {
-      if (state.allError) {
-        app.innerHTML = '<div class="card error fade-in"><p>載入 2023 年至今歷史紀錄失敗</p><button class="retry-all" type="button">重新載入</button></div>';
-      } else {
-        app.innerHTML = '<div class="loading"><div class="spinner"></div><div>正在載入 2023 年至今完整歷史紀錄...</div></div>';
-      }
-      return;
-    }
-    var res = searchEvents(state.query.trim());
-    var n = res.length;
-    var relN = res.filter(function (it) { return it.rel; }).length;
-    var html = '<div class="search-count">共找到 ' + n + ' 筆承租紀錄（2023至今）' +
-      (relN ? '，其中 ' + relN + ' 筆為同號碼關聯' : '') + '</div>';
-    if (n) {
-      html += '<section class="card fade-in">' +
-        res.slice(0, RESULT_LIMIT).map(function (it) { return histHTML(it.e, it.rel); }).join('') + '</section>';
-      if (n > RESULT_LIMIT) html += '<div class="search-note">僅顯示最新 ' + RESULT_LIMIT + ' 筆，請輸入更精確的關鍵字</div>';
-    } else {
-      html += '<section class="card fade-in"><div class="empty">找不到符合的紀錄</div></section>';
-    }
-    app.innerHTML = html;
-  }
-
-  function clearSearch() {
-    searchInput.value = '';
-    state.query = '';
-    searchBox.classList.remove('has');
-    updateTabs();
-    searchInput.blur();
-    if (!state.events) {
-      if (!state.loading) load(); else renderLoading();
-    } else {
-      render();
-    }
-  }
-
-  function onQueryChange() {
-    var v = searchInput.value;
-    state.query = v;
-    searchBox.classList.toggle('has', v.length > 0);
-    updateTabs();
-    if (v.trim()) ensureAll();
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () {
-      if (!state.query.trim() && !state.events) {
-        if (!state.loading) load(); else renderLoading();
-      } else {
-        render();
-      }
-    }, 120);
-  }
-
-  searchInput.addEventListener('focus', ensureAll);
-  searchInput.addEventListener('input', function (e) {
-    if (e.isComposing) { searchBox.classList.toggle('has', searchInput.value.length > 0); return; }
-    onQueryChange();
-  });
-  searchInput.addEventListener('compositionend', onQueryChange);
-  searchInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); searchInput.blur(); }
-  });
-  searchClearBtn.addEventListener('click', clearSearch);
-  searchStatus.addEventListener('click', function () {
-    if (searchStatus.classList.contains('err')) loadAll();
-  });
-  app.addEventListener('click', function (e) {
-    if (e.target.closest('.retry-all')) loadAll();
-  });
-
-  /* ---------- 啟動 ---------- */
-  if (/[?&]tab=cal\b/.test(location.search)) state.tab = 'cal';   // 從報價頁點「月曆總覽」過來
-  updateSegment();
-  updateTabs();
-  load();
+  btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view); }); });
+  window.addEventListener('hashchange', function () { var h = normal(location.hash.slice(1)); if (h) show(h, true); });
+  window.CBI_boot = function () { show(initial()); };
 })();
 </script>
+<script>document.write('<script src="quote.js?v=' + Date.now() + '"><\/script><script src="dispatch.js?v=' + Date.now() + '"><\/script><script>CBI_boot()<\/script>');</script>
 </body>
 </html>
