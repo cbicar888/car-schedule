@@ -131,8 +131,8 @@ function doGet(e) {
       return m ? 'T' + ({ '一': '1', '二': '2' }[m[1]] || m[1]) : '';
     };
     let arrFlight = pickFlight('抵達航班|來程航班|去程航班|抵達|來程|去程') || ((arrM && hasCode(arrM.at(1))) ? arrM.at(1).trim() : (hasCode(rawSysF) ? rawSysF : ''));
-    let depFlight = pickFlight('回程航班|返程航班|離境航班|回程|返程|離境|回國') || ((depM && hasCode(depM.at(1))) ? depM.at(1).trim() : '');
-    let arrTerm = termOf('抵達航班|來程航班|去程航班|抵達|來程|去程', arrFlight), depTerm = termOf('回程航班|返程航班|離境航班|回程|返程|離境|回國', depFlight);
+    let depFlight = pickFlight('回程航班|返程航班|離境航班|回程|返程|離境|離開|出境|回國') || ((depM && hasCode(depM.at(1))) ? depM.at(1).trim() : '');
+    let arrTerm = termOf('抵達航班|來程航班|去程航班|抵達|來程|去程', arrFlight), depTerm = termOf('回程航班|返程航班|離境航班|回程|返程|離境|離開|出境|回國', depFlight);
 
     let fcM = (arrFlight || depFlight || (sysF ? sysF.at(1) : '')).match(/([A-Z]{2})\s*(\d{2,4})/i), flightCode = fcM ? `${fcM.at(1).toUpperCase()}${fcM.at(2)}` : '';
     let ins =isK ? (/Klook\s*租車保險[：:\s\t]*yes/i.test(clean) ? '✅ 有 Klook 租車保險' : /Klook\s*租車保險[：:\s\t]*no/i.test(clean) ? '❌ 無 Klook 租車保險' : '⚠️ Klook 訂單（請核對保險）') : isT ? (/沒保險|無平台保?險|無保險|不含保險/.test(clean) ? '❌ 無 Trip 平台保險' : /有平台保?險|有保險|含保險|已出保|Full Protection.*已支付/i.test(clean) ? '✅ 有 Trip 平台保險' : '⚠️ Trip 訂單（未註明保險）') : '自家直客（無平台險）';
