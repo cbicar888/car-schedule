@@ -338,8 +338,16 @@
       '<pre class="term-msg">' + esc(info.text) + '</pre><button class="term-copy" type="button" data-id="' + esc(id) + '">📋 複製航廈訊息</button></details>';
   }
 
+  // 還沒更新 Apps Script 時，從資訊卡文字補抓航班：「抵達台灣7C6151，T1 11:00」「離開台灣BX576，T2 17:40」
+  function descFlight(x, which) {
+    var re = which === 'arr' ? /(?:抵達航班|來程航班|去程航班|抵達|來程|去程)(?:台灣|臺灣)?[：:\s]*([A-Za-z]{2}\s*\d{2,4})(?:[^\S\n]*[(（]?(?:T\s*[12]|第?\s*[12一二]\s*航[廈厦站]|Terminal\s*[12])[)）]?)?(?:[^\S\n]*(\d{1,2}[:：]\d{2}))?/i
+                            : /(?:回程航班|返程航班|離境航班|回程|返程|離境|離開|出境|回國)(?:台灣|臺灣)?[：:\s]*([A-Za-z]{2}\s*\d{2,4})(?:[^\S\n]*[(（]?(?:T\s*[12]|第?\s*[12一二]\s*航[廈厦站]|Terminal\s*[12])[)）]?)?(?:[^\S\n]*(\d{1,2}[:：]\d{2}))?/i;
+    var m = str(x.description).match(re);
+    return m ? m[1].replace(/\s+/g, '').toUpperCase() + (m[2] ? ' ' + m[2].replace('：', ':') : '') : '';
+  }
+
   function flightHTML(x, mode) {
-    var arr = str(x.arrFlight), dep = str(x.depFlight), code = str(x.flightCode);
+    var arr = str(x.arrFlight) || descFlight(x, 'arr'), dep = str(x.depFlight) || descFlight(x, 'dep'), code = str(x.flightCode);
     var items = [];
     if (mode === 'rent') {
       if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr, term: termOf(x, 'arr') });
