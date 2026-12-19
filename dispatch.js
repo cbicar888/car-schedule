@@ -2,7 +2,7 @@
   'use strict';
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbwNxd1BkqOeH5FQOqA3biPO-Dg7O51-Df9LrjE5Xj4eHd9ZUf8hn2x1srfDAPEaw5xvAg/exec';
-  var STAFF = ['小陳', '小慈', '子綾','泰宏', '阿潤','阿紘', '姵蓉', '校長', 'Mandy', 'Maggie'];
+  var STAFF = ['小陳', '小慈', '子綾', '泰宏', '阿潤', '阿紘', '姵蓉', '校長', 'Mandy', 'Maggie'];
   var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
   var app = document.getElementById('app');
@@ -257,16 +257,87 @@
     '</div>';
   }
 
+  /* ---------- 桃機航廈罐頭訊息 ---------- */
+  var termMsgs = {};
+  var TERM_SEP = '------------------------------------------';
+  var TERM_TEXT = {
+    pick: {
+      T1: '抵達台灣後，請左轉前往「2號停車場」。\n途中會經過巴士站。\n請在巴士站等候，我們會與您會面。',
+      T2: '抵達台灣後，請朝著B2美食街前進\n我們會在B2美食街與您碰面簽約取車'
+    },
+    ret: {
+      T1: '還車地點：\nhttps://maps.app.goo.gl/uTat7KpjE688NY3n9\n\n停車後，請拍下停車位號碼並發送給我們，我們會去找您。',
+      T2: '還車地點：\nhttps://maps.app.goo.gl/CeXcX4BedbceJDvNA\n\n停車後，請拍下停車位號碼並發送給我們，我們會去找您。\n如果找不到停車位，可以停在繳費機前面的臨停區，我們會盡速找到您並且完成還車手續'
+    },
+    fuel: '機場附近的自助加油站：\nhttps://maps.app.goo.gl/gDwt6qsXTqxpJiHP7'
+  };
+  var TERM_TEXT_EN = {
+    pick: {
+      T1: 'After arriving in Taiwan, please turn left and head towards "CAR PARK 2". \nYou will pass the bus stop on the way. \nPlease wait for us at the bus stop and we will meet you.',
+      T2: 'After arriving in Taiwan, please head towards B2 Food Street. \nWe will meet you at B2 Food Street to sign the contract and pick up the car.'
+    },
+    ret: {
+      T1: 'Return location:\nhttps://maps.app.goo.gl/uTat7KpjE688NY3n9\n\nAfter parking, please take a photo of the parking space number and send it to us. We will find you.',
+      T2: 'Return location:\nhttps://maps.app.goo.gl/CeXcX4BedbceJDvNA\n\nAfter parking, please take a picture of the parking space number and send it to us, and we will find you.\nIf you can\'t find a parking space, you can park in the temporary parking area in front of the payment machine, and we will find you as soon as possible and complete the return procedure.'
+    },
+    fuel: 'Self-service gas stations near the airport:\nhttps://maps.app.goo.gl/gDwt6qsXTqxpJiHP7'
+  };
+  // 國籍非 台灣/香港/澳門/中國 → 英文版；沒有國籍資料時維持中文
+  function isEnglishGuest(x) {
+    var n = str(x.nationality).trim();
+    if (!n || n === '未標示') return false;
+    var m = n.match(/^([A-Za-z]{2})\b/);
+    if (m) return ['TW', 'HK', 'MO', 'CN'].indexOf(m[1].toUpperCase()) < 0;
+    if (/台灣|臺灣|香港|澳門|澳门|中國|中国|Taiwan|Hong\s*Kong|Macao|Macau|China/i.test(n)) return false;
+    return true;
+  }
+  function isAirport(loc) { return /桃機|桃園|機場|TPE/i.test(str(loc)); }
+  // 航廈：優先用 Apps Script 解析好的 arrTerm / depTerm，沒有時再從航班文字找 T1/T2
+  function termOf(x, which) {
+    var v = str(which === 'arr' ? x.arrTerm : x.depTerm);
+    if (!v) {
+      var m = str(which === 'arr' ? x.arrFlight : x.depFlight).match(/(?:^|[^A-Za-z])T\s*([12])(?!\d)/i);
+      v = m ? 'T' + m[1] : '';
+    }
+    return v === 'T1' || v === 'T2' ? v : '';
+  }
+  function airportInfo(x) {
+    var pa = isAirport(x.pickupLoc), ra = isAirport(x.returnLoc);
+    if (!pa && !ra) return null;
+    var pt = pa ? termOf(x, 'arr') : '', rt = ra ? termOf(x, 'dep') : '';
+    var parts = [], en = isEnglishGuest(x), T = en ? TERM_TEXT_EN : TERM_TEXT;
+    if (pt) parts.push(T.pick[pt]);
+    if (rt) parts.push(T.ret[rt]);
+    return {
+      pa: pa, ra: ra, pt: pt, rt: rt, en: en,
+      missing: [pa && !pt ? '取車' : '', ra && !rt ? '還車' : ''].filter(Boolean),
+      text: parts.length ? parts.concat([T.fuel]).join('\n' + TERM_SEP + '\n') : ''
+    };
+  }
+  function airportHTML(x) {
+    var info = airportInfo(x);
+    if (!info) return '';
+    var id = str(x.id) || (str(x.plate) + str(x.startYMD));
+    termMsgs[id] = info.text;
+    var badges = (info.pa ? '<span>取車</span>' + (info.pt ? '<span class="term-badge">' + info.pt + '</span>' : '<span class="term-miss">未標示航廈</span>') : '') +
+                 (info.ra ? '<span>還車</span>' + (info.rt ? '<span class="term-badge">' + info.rt + '</span>' : '<span class="term-miss">未標示航廈</span>') : '');
+    return '<div class="term-card"><div class="term-head"><span>✈️ 桃機航廈</span>' + badges + '<span class="term-badge">' + (info.en ? 'EN 英文版' : '中文版') + '</span>' + '</div>' +
+      (info.text
+        ? '<pre class="term-msg">' + esc(info.text) + '</pre><button class="term-copy" type="button" data-id="' + esc(id) + '">📋 複製航廈訊息</button>'
+        : '<div style="font-size:13px;color:var(--text)">航班資訊裡沒有標註 T1 / T2，請在航班號碼旁補上（例如「UO112 T1」），就會自動產生訊息。</div>') +
+    '</div>';
+  }
+
   function flightHTML(x, mode) {
     var arr = str(x.arrFlight), dep = str(x.depFlight), code = str(x.flightCode);
     var items = [];
     if (mode === 'rent') {
-      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
-      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
+      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr, term: termOf(x, 'arr') });
+      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep, term: termOf(x, 'dep') });
     } else if (mode === '交車') {
-      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr });
+      if (arr) items.push({ cls: 'arr', title: '🛬 抵達航班', text: arr, term: termOf(x, 'arr') });
     } else {
-      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep });
+      if (dep) items.push({ cls: 'dep', title: '🛫 回程航班', text: dep, term: termOf(x, 'dep') });
     }
     if (!items.length) return '';
     return items.map(function (it, i) {
@@ -276,7 +347,7 @@
           '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">查即時動態 ↗</a>'
         : '';
       return '<div class="flight-card ' + it.cls + '">' +
-        '<div class="flight-body"><div class="flight-title">' + it.title + '</div>' +
+        '<div class="flight-body"><div class="flight-title">' + it.title + (it.term ? '<span class="term-badge">' + it.term + '</span>' : '') + '</div>' +
         '<div class="flight-text">' + esc(it.text) + '</div></div>' + link + '</div>';
     }).join('');
   }
@@ -288,6 +359,7 @@
     return '<div class="detail"><div class="detail-inner"><div class="detail-card">' +
       infoGridHTML(x) +
       flightHTML(x, mode) +
+      airportHTML(x) +
       (tel ? '<a class="call-btn" href="tel:' + esc(tel) + '">📞 撥打電話：' + esc(phone) + '</a>' : '') +
       '<div class="desc' + (desc ? '' : ' none') + '">' + (desc ? esc(desc) : '無詳細備註') + '</div>' +
     '</div></div></div>';
@@ -597,6 +669,17 @@
     return ok;
   }
 
+  function copyPlain(text, btn) {
+    if (!text) return;
+    function success() {
+      showToast('已複製航廈訊息');
+      if (btn) { var o = btn.textContent; btn.classList.add('done'); btn.textContent = '✅ 已複製！'; setTimeout(function () { btn.classList.remove('done'); btn.textContent = o; }, 1600); }
+    }
+    function fail() { showToast('複製失敗，請手動選取'); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(success, function () { fallbackCopy(text) ? success() : fail(); });
+    else fallbackCopy(text) ? success() : fail();
+  }
+
   function onCopy(btn) {
     if (!state.currentT) return;
     var text = buildCopyText(state.currentT);
@@ -711,6 +794,9 @@
 
     var ab = t.closest('.assign-btn');
     if (ab) { openSheet(ab.dataset.key, ab.dataset.title); return; }
+
+    var tcb = t.closest('.term-copy');
+    if (tcb) { copyPlain(termMsgs[tcb.dataset.id] || '', tcb); return; }
 
     var cb = t.closest('.copy-btn');
     if (cb) { onCopy(cb); return; }
