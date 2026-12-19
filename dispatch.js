@@ -2,7 +2,7 @@
   'use strict';
 
   var API_URL = 'https://script.google.com/macros/s/AKfycbwNxd1BkqOeH5FQOqA3biPO-Dg7O51-Df9LrjE5Xj4eHd9ZUf8hn2x1srfDAPEaw5xvAg/exec';
-  var STAFF = ['小陳', '小慈', '阿紘', '阿潤', '姵蓉', '校長', 'Mandy', 'Maggie'];
+  var STAFF = ['小陳', '小慈', '子綾','泰宏', '阿潤','阿紘', '姵蓉', '校長', 'Mandy', 'Maggie'];
   var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
   var app = document.getElementById('app');
