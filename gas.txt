@@ -1,0 +1,192 @@
+/* 指令碼屬性（專案設定 → 指令碼屬性）
+ *   ADMIN_PWD：報價頁「儲存並發布」的管理密碼（必設，未設定則無法儲存價格）
+ *   STAFF_PIN：調度看板的員工通行碼（建議設定；未設定時任何拿到網址的人都能讀到客人資料）
+ */
+const json_ = (o) => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+const pinOk_ = (pin) => { const need = PropertiesService.getScriptProperties().getProperty('STAFF_PIN'); return !need || pin === need; };
+
+// 指派資料改為「一筆一個屬性」，避免單一屬性超過 9KB 上限後再也存不進去
+function readAssignments_(props) {
+  const all = props.getProperties(), out = JSON.parse(all.ASSIGNMENTS || '{}');
+  Object.keys(all).forEach(k => { if (k.indexOf('A:') === 0) out[k.slice(2)] = JSON.parse(all[k]); });
+  return out;
+}
+
+// 從訂單標題（優先）或內文讀取加購品數量：汽座*2、增高墊、寵物墊；寫「自備」的不算租出
+function parseAddons_(title, desc) {
+  const defs = [['seat', '安全座椅|兒童座椅|汽座'], ['booster', '增高座椅|增高座墊|增高墊|增高'], ['pet', '寵物保潔墊|寵物墊|寵物']];
+  const out = {}; let found = false;
+  defs.forEach(d => {
+    const re = new RegExp('(自備\\s*)?(?:' + d[1] + ')(\\s*自備)?\\s*(?:[*xX×]\\s*(\\d+))?(\\s*自備)?', 'g'); let m;
+    while ((m = re.exec(title))) {
+      found = true;
+      if (m[1] || m[2] || m[4]) continue;
+      out[d[0]] = (out[d[0]] || 0) + (m[3] ? Number(m[3]) : 1);
+    }
+  });
+  if (!found && desc) defs.forEach(d => {
+    const m = desc.match(new RegExp('(?:' + d[1] + ')\\s*[*×xX]\\s*(\\d+)'));
+    if (m) out[d[0]] = Number(m[1]);
+  });
+  return out;
+}
+
+// 報價頁查空車用：只回傳車牌與時間，不含任何客人資料
+function busyList_(cal, from, to) {
+  const tz = Session.getScriptTimeZone(), f = (d, p) => Utilities.formatDate(d, tz, p);
+  return cal.getEvents(from, to).map(ev => {
+    const title = ev.getTitle(), p = title.split('-');
+    if (/取消/.test(title) || /驗車|看診|生日/.test(p.slice(3).join('-'))) return null;
+    const st = ev.getStartTime(), et = ev.getEndTime();
+    return { plate: (p[1] || title).trim(), startYMD: f(st, 'yyyy-MM-dd'), endYMD: f(et, 'yyyy-MM-dd'), startTime: f(st, 'HHmm'), endTime: f(et, 'HHmm'), addons: parseAddons_(p.slice(3).join('-'), ev.getDescription() || '') };
+  }).filter(Boolean);
+}
+
+function doGet(e) {
+  const q = (e && e.parameter) || {};
+  if (q.action === 'getPrice') return json_(JSON.parse(PropertiesService.getScriptProperties().getProperty('PRICE_DATA') || '{}'));
+  if (q.action !== 'busy' && !pinOk_(q.pin)) return json_({ error: 'AUTH' });
+  const cal = CalendarApp.getCalendarById('cbicar888@gmail.com');
+  if (!cal) return ContentService.createTextOutput(JSON.stringify({ error: '找不到日曆' })).setMimeType(ContentService.MimeType.JSON);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+  const sS = (e && e.parameter && e.parameter.mode === 'all') ? new Date(2023, 0, 1) : new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+  const sE = new Date(today); sE.setMonth(today.getMonth() + 11);
+  if (q.action === 'busy') return json_({ events: busyList_(cal, sS, sE) });
+  const cache = CacheService.getScriptCache();
+  let histMap = JSON.parse(cache.get('HIST_CUST_V2') || 'null');
+  if (!histMap) {
+    histMap = {};
+    cal.getEvents(new Date(2023, 0, 1), sE).forEach(ev => {
+      if (/取消/.test(ev.getTitle())) return;
+      let t = ev.getTitle() + '\n' + (ev.getDescription() || '');
+      let pm = t.match(/(09\d{8}|\+\d{1,3}[\-\s]?\d{8,12})/);
+      if (pm) { let k = 'P:' + pm.at(1).replace(/\D/g, '').slice(-9); histMap[k] = (histMap[k] || 0) + 1; }
+      let cName = (ev.getTitle().split('-').at(3) || '').replace(/\d{8,15}/g, '').trim().toUpperCase();
+      if (cName && cName.length >= 2) histMap['N:' + cName] = (histMap['N:' + cName] || 0) + 1;
+    });
+    // 只快取回訪 2 次以上的（1 次等同預設值），避免超過快取 100KB 上限而每次重掃全部歷史
+    Object.keys(histMap).forEach(k => { if (histMap[k] < 2) delete histMap[k]; });
+    try { cache.put('HIST_CUST_V2', JSON.stringify(histMap), 1800); } catch (err) { console.warn('回訪快取寫入失敗：' + err); }
+  }
+  const events = cal.getEvents(sS, sE);
+
+  let allEvents = [];
+  const nameToCode = {}, codeToZh = {};
+  try {
+    const zhDN = new Intl.DisplayNames(['zh-Hant'], { type: 'region' }), otherDNs = [zhDN, new Intl.DisplayNames(['zh-Hans'], { type: 'region' }), new Intl.DisplayNames(['en'], { type: 'region' })];
+    for (let i = 65; i <= 90; i++) for (let j = 65; j <= 90; j++) {
+      let code = String.fromCharCode(i, j), zhName = zhDN.of(code);
+      if (zhName && zhName !== code) codeToZh[code] = zhName;
+      otherDNs.forEach(d => { let n = d.of(code); if (n && n !== code) nameToCode[n.toUpperCase()] = code; });
+    }
+  } catch (err) {}
+  const dialMap = [['+886','TW'],['+852','HK'],['+853','MO'],['+65','SG'],['+60','MY'],['+81','JP'],['+82','KR'],['+86','CN'],['+66','TH'],['+84','VN'],['+63','PH'],['+62','ID'],['+91','IN'],['+972','IL'],['+971','AE'],['+966','SA'],['+90','TR'],['+372','EE'],['+420','CZ'],['+48','PL'],['+43','AT'],['+32','BE'],['+31','NL'],['+41','CH'],['+46','SE'],['+47','NO'],['+45','DK'],['+358','FI'],['+33','FR'],['+49','DE'],['+44','GB'],['+39','IT'],['+34','ES'],['+351','PT'],['+30','GR'],['+353','IE'],['+36','HU'],['+40','RO'],['+380','UA'],['+61','AU'],['+64','NZ'],['+55','BR'],['+52','MX'],['+54','AR'],['+56','CL'],['+27','ZA'],['+20','EG'],['+7','RU'],['+1','US']];
+  const simp = (r) => !r ? '' : /三重|Sanchong/.test(r) ? '三重門市' : /桃園|Taoyuan|機場/.test(r) ? '桃園機場' : /台北車站|Taipei Main/.test(r) ? '台北車站' : r.replace(/^\d+-/, '').trim();
+  const fmtYMD = (d) => Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'), fmtHHmm = (d) => Utilities.formatDate(d, Session.getScriptTimeZone(), 'HHmm');
+  function toCountryDisplay(raw, ph) {
+    let code = '';
+    if (raw && raw !== '未標示') {
+      const c = raw.trim().toUpperCase();
+      if (/^[A-Z]{2}$/.test(c)) code = c; else if (nameToCode[c]) code = nameToCode[c];
+      else if (/台灣|臺灣/.test(c)) code = 'TW'; else if (/대한민국|韓國|韩国/.test(c)) code = 'KR';
+      else if (/РОССИЯ|俄羅斯|俄罗斯/.test(c)) code = 'RU'; else if (/ÖSTERREICH|奧地利|奥地利/.test(c)) code = 'AT';
+      else { for (let k in nameToCode) if (c.includes(k)) { code = nameToCode[k]; break; } }
+    }
+    if (!code && ph) { if (ph.startsWith('09')) code = 'TW'; else { for (let d of dialMap) if (ph.startsWith(d.at(0))) { code = d.at(1); break; } } }
+    return !code ? ((raw && raw !== '未標示') ? raw.trim() : '未標示') : (codeToZh[code] ? `${code} ${codeToZh[code]}` : code);
+  }
+  events.forEach(ev => {
+    const p = ev.getTitle().split('-'), prefix = (p.at(0) || '').trim().toUpperCase(), plate = (p.at(1) || ev.getTitle()).trim(), rawLoc = (p.at(2) || '').trim(), rawCust = p.slice(3).join('-').trim();
+    const om = rawCust.match(/^(.*?)\s*(\d{8,15})$/), customer = om ? om.at(1).trim() : rawCust, titleOrderId = om ? om.at(2).trim() : '';
+    const cm = rawLoc.match(/(.+?)取(.+?)還/), pickupLoc = cm ? cm.at(1).trim() : rawLoc, returnLoc = cm ? cm.at(2).trim() : rawLoc;
+    let clean = (ev.getDescription() || '').replace(/<\/td>\s*<td[^>]*>/gi, '：').replace(/<\/th>\s*<th[^>]*>/gi, ' | ').replace(/<\/tr>|<\/li>|<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    let pm = clean.match(/(?:連絡電話|聯絡電話|手機號碼|電話|Contact\s*number|Phone)[：:\s\n]+([+\d][\d\-\s\n]{7,20})/i) || clean.match(/(09\d{2}[\-\s\n]?\d{3}[\-\s\n]?\d{3})/) || clean.match(/(?:^|\n|\s)(\+\d{1,3}[\-\s\n]?\d{7,14})(?=\s|\n|：|:|$)/);
+    let phone = (pm && pm.at(1)) ? ((/^\d{1,3}-/.test(pm.at(1).trim()) && !pm.at(1).trim().startsWith('0')) ? '+' + pm.at(1).trim().replace(/[\-\s\n]+/g, '') : pm.at(1).trim().replace(/[\-\s\n]+/g, '')) : '';
+    phone = phone.replace(/^\+8860(9\d{8})$/, '0$1').replace(/^(\+(?:60|81|82|61|44|33|49|66|84|63|62))0(\d+)$/, '$1$2');
+    let isK = (prefix === 'K' || /Klook\s*租車保險|代理商編號\s*KLOOK/i.test(clean)), isT = (prefix === 'T' || /trip\.com|攜程|携程/i.test(clean));
+    // 駕駛姓名：先把「供应商名称 / Supplier Name」那幾行整行排除，絕不當成客人姓名
+    const noSup = clean.split('\n').filter(l => !/供应商|供應商|Supplier|Vendor/i.test(l)).join('\n');
+    // 精準抓「姓:」「名:」兩個欄位（半形 : 或全形 ：皆可，行首允許有 - • * | 等項目符號）
+    const grab = (re) => ((noSup.match(re) || []).at(1) || '').trim();
+    const surname = grab(/(?:^|\n)[ \t　\-–•·*|]*姓[ \t　]*[：:][ \t　]*([^\n]*)/), given = grab(/(?:^|\n)[ \t　\-–•·*|]*名[ \t　]*[：:][ \t　]*([^\n]*)/);
+    let nm = noSup.match(/(?:駕駛姓名|名字|姓名|Name)[：:\s\t]+([^\n]+)/i);
+    // Trip：直接用「姓 名」（姓在前、名在後，與護照一致）；其他平台維持原本順序：姓名欄 → 姓/名 → 日曆標題
+    let guestName = (isT && (surname || given)) ? `${surname} ${given}`.trim() : ((nm && nm.at(1)) ? nm.at(1).trim() : ((surname || given) ? `${surname} ${given}`.trim() : (customer || '未提供')));
+    let nationality = toCountryDisplay(((clean.match(/(?:客源國家|客源国|居住國家|國籍)[：:\s\t]+([^\n|]+)/) || []).at(1) || ''), phone);
+    let orderId = ((clean.match(/(?:訂單編號|订单号|Order ID)[：:\s\t]+([A-Za-z0-9\-]+)/i) || []).at(1) || '').trim() || titleOrderId || '自家直客';
+    let arrM = clean.match(/(?:抵達|去程)[：: \t]+([^\n]+)/), depM = clean.match(/(?:回程|返程|離境)[：: \t]+([^\n]+)/), sysF = clean.match(/(?:航班編號|航班)[：: \t]+([A-Z0-9 \-]{2,12})/i);
+    let rawSysF = (sysF && sysF.at(1)) ? sysF.at(1).trim() : '';
+    // 航班一律以「標籤後面緊接航班代碼」為準，例如「抵達航班UO112 13:55」「返程航班 UO111」；對不到才退回舊寫法（內容必須含航班代碼，不再把「維持原交車時間」當航班）
+    const hasCode = (t) => /[A-Za-z]{2}\s*\d{2,4}/.test(t || '');
+    const pickFlight = (labels) => {
+      const m = clean.match(new RegExp('(?:' + labels + ')[：:\\s]*([A-Za-z]{2}\\s*\\d{2,4})(?:[^\\S\\n]*[(（]?(?:T\\s*[12]|第?\\s*[12一二]\\s*航[廈厦站]|Terminal\\s*[12])[)）]?)?(?:[^\\S\\n]*(\\d{1,2}[:：]\\d{2}))?', 'i'));
+      return m ? m[1].replace(/\s+/g, '').toUpperCase() + (m[2] ? ' ' + m[2].replace('：', ':') : '') : '';
+    };
+    // 航廈：在含航班代碼的那一行找 T1/T2、第一航廈、1航廈、Terminal 1
+    const termOf = (labels, flight) => {
+      const code = ((flight || '').match(/[A-Za-z]{2}\d{2,4}/) || [''])[0].toUpperCase();
+      const lines = clean.split('\n').filter(l => new RegExp(labels).test(l));
+      const ln = lines.find(l => code && l.replace(/\s+/g, '').toUpperCase().includes(code)) || lines[0] || '';
+      const m = ln.match(/(?<![A-Za-z])T\s*([12])(?!\d)/i) || ln.match(/第\s*([12一二])\s*航[廈厦站]/) || ln.match(/([12一二])\s*航[廈厦站]/) || ln.match(/Terminal\s*([12])/i);
+      return m ? 'T' + ({ '一': '1', '二': '2' }[m[1]] || m[1]) : '';
+    };
+    let arrFlight = pickFlight('抵達航班|來程航班|去程航班|抵達|來程|去程') || ((arrM && hasCode(arrM.at(1))) ? arrM.at(1).trim() : (hasCode(rawSysF) ? rawSysF : ''));
+    let depFlight = pickFlight('回程航班|返程航班|離境航班|回程|返程|離境|回國') || ((depM && hasCode(depM.at(1))) ? depM.at(1).trim() : '');
+    let arrTerm = termOf('抵達航班|來程航班|去程航班|抵達|來程|去程', arrFlight), depTerm = termOf('回程航班|返程航班|離境航班|回程|返程|離境|回國', depFlight);
+
+    let fcM = (arrFlight || depFlight || (sysF ? sysF.at(1) : '')).match(/([A-Z]{2})\s*(\d{2,4})/i), flightCode = fcM ? `${fcM.at(1).toUpperCase()}${fcM.at(2)}` : '';
+    let ins =isK ? (/Klook\s*租車保險[：:\s\t]*yes/i.test(clean) ? '✅ 有 Klook 租車保險' : /Klook\s*租車保險[：:\s\t]*no/i.test(clean) ? '❌ 無 Klook 租車保險' : '⚠️ Klook 訂單（請核對保險）') : isT ? (/沒保險|無平台保?險|無保險|不含保險/.test(clean) ? '❌ 無 Trip 平台保險' : /有平台保?險|有保險|含保險|已出保|Full Protection.*已支付/i.test(clean) ? '✅ 有 Trip 平台保險' : '⚠️ Trip 訂單（未註明保險）') : '自家直客（無平台險）';
+    if (isT) {
+      let top = (clean.split(/您好|Hi\b|订单号|Order ID|海外自驾/i).at(0) || '').split('\n').map(l => l.trim()).filter(l => l && !/手機號碼|手机号|電子郵件|邮箱|客源國|航班編?號|費用項|费用项|套餐[费費]用|tcarguest\.trip\.com|carguest\.trip\.com|承租人|Full Protection|Protection（平台险）/i.test(l) && !/^[\+\d\-\s：:]{2,20}$/.test(l) && !/^[，,、。\s]*(沒保險|無平台保?險|無保險|不含保險|有平台保?險|有保險|含保險|已出保)[，,、。\s]*$/.test(l)).join('\n');
+      let email = (clean.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/) || []).at(1) || '無', fee = ((clean.match(/套餐[费費]用[^\n\d]*(\d+(?:\.\d+)?)/) || []).at(1));
+      let extra = ((clean.match(/(?:客人额外购买附加设备名称|Additional equipment purchased by the guest)[：:\s]*([^\n]*)/i) || []).at(1) || '').trim();
+      clean = ['【基本資料】', `訂單編號：${orderId}`, `平台保險：${ins}`, ...(top ? [`員工備註：\n${top}`] : []), '', '【顧客資料】', `駕駛姓名：${guestName}`, `聯絡電話：${phone || '未提供'}`, `電子信箱：${email}`, `居住國家：${nationality}`, '', '【取／還車資料】', `取車地點：${simp((clean.match(/(?:取车地点|Pick-up Location|取车地址)[：:\s]+([^\n]+)/i) || []).at(1)) || pickupLoc}`, `取車時間：${((clean.match(/(?:取车时间|Pick-up Time|预计取车)[：:\s]+([^\n]+)/i) || []).at(1) || '').trim().slice(0, 16)}`, `還車地點：${simp((clean.match(/(?:还车地点|Drop-off Location|还车地址)[：:\s]+([^\n]+)/i) || []).at(1)) || returnLoc}`, `還車時間：${((clean.match(/(?:还车时间|Drop-off Time|预计还车)[：:\s]+([^\n]+)/i) || []).at(1) || '').trim().slice(0, 16)}`, `車輛車型：${((clean.match(/(?:车辆|Car|下单车型)\s*[：:]\s*([^\n]+)/i) || []).at(1) || '').trim()}`, '', '【價格與加購】', `套餐費用：${fee ? fee + ' TWD (預付)' : '請核對信件'}`, `加購設備：${(!extra || /点击链接|Click this/i.test(extra)) ? '無' : extra}`].join('\n');
+    }
+    const st = ev.getStartTime(), et = ev.getEndTime();
+            let pKey = phone ? 'P:' + phone.replace(/\D/g, '').slice(-9) : '', nKey = customer ? 'N:' + customer.replace(/\d{8,15}/g, '').trim().toUpperCase() : '';
+    let visitCount = Math.max(histMap[pKey] || 0, histMap[nKey] || 0, 1);
+    allEvents.push({ cancelled: /取消/.test(ev.getTitle()), id: ev.getId() + '_' + fmtYMD(st), plate, pickupLoc, returnLoc, startYMD: fmtYMD(st), endYMD: fmtYMD(et), startTime: fmtHHmm(st), endTime: fmtHHmm(et), endMs: et.getTime(), customer, visitCount, guestName, nationality, orderId, insurance: ins, phone, arrFlight, depFlight, arrTerm, depTerm, flightCode, description: clean });
+
+
+  });
+  return json_({ events: allEvents, assignments: readAssignments_(PropertiesService.getScriptProperties()) });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const props = PropertiesService.getScriptProperties(), data = JSON.parse(e.postData.contents);
+
+    if (data.action === 'checkPwd' || data.action === 'savePrice') {
+      const pwd = props.getProperty('ADMIN_PWD');
+      if (!pwd) return json_({ ok: false, msg: '尚未在 Apps Script 指令碼屬性設定 ADMIN_PWD' });
+      if (data.pwd !== pwd) return json_({ ok: false, msg: '管理密碼錯誤！' });
+      if (data.action === 'checkPwd') return json_({ ok: true, verified: true });
+      if (!data.priceData || !Array.isArray(data.priceData.cars) || !data.priceData.cars.length) return json_({ ok: false, msg: '價格資料格式錯誤，未儲存' });
+      props.setProperty('PRICE_DATA', JSON.stringify(data.priceData));
+      return json_({ ok: true, saved: 'price' });
+    }
+
+    // 以下為人員指派
+    if (data.action || typeof data.key !== 'string' || !data.key) return json_({ ok: false, msg: '無法辨識的請求' });
+    if (!pinOk_(data.pin)) return json_({ ok: false, error: 'AUTH' });
+
+    // 清掉 180 天以前的舊指派
+    const limit = Utilities.formatDate(new Date(Date.now() - 180 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    props.getKeys().forEach(k => {
+      const m = k.indexOf('A:') === 0 && k.match(/_(\d{4}-\d{2}-\d{2})_/);
+      if (m && m[1] < limit) props.deleteProperty(k);
+    });
+
+    const legacy = JSON.parse(props.getProperty('ASSIGNMENTS') || '{}');
+    if (data.key in legacy) { delete legacy[data.key]; props.setProperty('ASSIGNMENTS', JSON.stringify(legacy)); }
+    if (data.staff && data.staff.length > 0) props.setProperty('A:' + data.key, JSON.stringify(data.staff));
+    else props.deleteProperty('A:' + data.key);
+    return json_({ ok: true, assignments: readAssignments_(props) });
+  } catch (err) {
+    return json_({ ok: false, msg: '伺服器錯誤：' + err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
