@@ -300,7 +300,7 @@
       v = m ? 'T' + m[1] : '';
     }
     if (!v) { // 還沒更新 Apps Script 時，直接從資訊卡文字找：「抵達：CX494，T1 12:15」
-      var re = which === 'arr' ? /抵達|來程|去程/ : /回程|返程|離境|回國/;
+      var re = which === 'arr' ? /抵達|來程|去程/ : /回程|返程|離境|離開|出境|回國|起飛/;
       var fl = str(which === 'arr' ? x.arrFlight : x.depFlight).match(/[A-Za-z]{2}\s*\d{2,4}/);
       var lines = str(x.description).split('\n').filter(function (l) { return re.test(l); });
       var ln = (fl && lines.filter(function (l) { return l.replace(/\s+/g, '').toUpperCase().indexOf(fl[0].replace(/\s+/g, '').toUpperCase()) >= 0; })[0]) || lines[0] || '';
@@ -329,11 +329,13 @@
     termMsgs[id] = info.text;
     var badges = (info.pa ? '<span>取車</span>' + (info.pt ? '<span class="term-badge">' + info.pt + '</span>' : '<span class="term-miss">未標示航廈</span>') : '') +
                  (info.ra ? '<span>還車</span>' + (info.rt ? '<span class="term-badge">' + info.rt + '</span>' : '<span class="term-miss">未標示航廈</span>') : '');
-    return '<div class="term-card"><div class="term-head"><span>✈️ 桃機航廈</span>' + badges + '<span class="term-badge">' + (info.en ? 'EN 英文版' : '中文版') + '</span>' + '</div>' +
-      (info.text
-        ? '<pre class="term-msg">' + esc(info.text) + '</pre><button class="term-copy" type="button" data-id="' + esc(id) + '">📋 複製航廈訊息</button>'
-        : '<div style="font-size:13px;color:var(--text)">航班資訊裡沒有標註 T1 / T2，請在航班號碼旁補上（例如「UO112 T1」），就會自動產生訊息。</div>') +
-    '</div>';
+    var head = '<span>✈️ 桃機航廈</span>' + badges + '<span class="term-badge">' + (info.en ? 'EN 英文版' : '中文版') + '</span>';
+    if (!info.text) {
+      return '<div class="term-card"><div class="term-head">' + head + '</div>' +
+        '<div style="font-size:13px;color:var(--text)">航班資訊裡沒有標註 T1 / T2，請在航班號碼旁補上（例如「UO112 T1」），就會自動產生訊息。</div></div>';
+    }
+    return '<details class="term-card"><summary class="term-head">' + head + '<span class="term-more">點開看訊息</span></summary>' +
+      '<pre class="term-msg">' + esc(info.text) + '</pre><button class="term-copy" type="button" data-id="' + esc(id) + '">📋 複製航廈訊息</button></details>';
   }
 
   function flightHTML(x, mode) {
