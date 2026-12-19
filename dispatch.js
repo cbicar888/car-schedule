@@ -299,6 +299,14 @@
       var m = str(which === 'arr' ? x.arrFlight : x.depFlight).match(/(?:^|[^A-Za-z])T\s*([12])(?!\d)/i);
       v = m ? 'T' + m[1] : '';
     }
+    if (!v) { // 還沒更新 Apps Script 時，直接從資訊卡文字找：「抵達：CX494，T1 12:15」
+      var re = which === 'arr' ? /抵達|來程|去程/ : /回程|返程|離境|回國/;
+      var fl = str(which === 'arr' ? x.arrFlight : x.depFlight).match(/[A-Za-z]{2}\s*\d{2,4}/);
+      var lines = str(x.description).split('\n').filter(function (l) { return re.test(l); });
+      var ln = (fl && lines.filter(function (l) { return l.replace(/\s+/g, '').toUpperCase().indexOf(fl[0].replace(/\s+/g, '').toUpperCase()) >= 0; })[0]) || lines[0] || '';
+      var m2 = ln.match(/(?:^|[^A-Za-z])T\s*([12])(?!\d)/i) || ln.match(/第?\s*([12一二])\s*航[廈厦站]/) || ln.match(/Terminal\s*([12])/i);
+      v = m2 ? 'T' + ({ '一': '1', '二': '2' }[m2[1]] || m2[1]) : '';
+    }
     return v === 'T1' || v === 'T2' ? v : '';
   }
   function airportInfo(x) {
