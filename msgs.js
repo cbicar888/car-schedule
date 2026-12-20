@@ -17,7 +17,7 @@
     ] },
     { id: 'c3', name: '其他', items: [] }
   ] };
-  var S = { data: null, lang: 'zh', cat: '', q: '', edit: false, pwd: '', dirty: false, status: '' };
+  var S = { open: {}, data: null, lang: 'zh', cat: '', q: '', edit: false, pwd: '', dirty: false, status: '' };
   try { var l = localStorage.getItem('cbi_msg_lang'); if (l === 'en' || l === 'zh') S.lang = l; } catch (e) {}
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -64,10 +64,14 @@
     root.innerHTML = h;
   }
   function card(c, it, q) {
-    var txt = S.lang === 'en' ? it.en : it.zh, other = S.lang === 'en' ? it.zh : it.en;
-    return '<section class="m-card"><div class="m-title"><span>' + esc(it.title || '（未命名）') + '</span>' + (q ? '<em>' + esc(c.name) + '</em>' : '') + '</div>' +
-      (txt ? '<pre class="m-text">' + esc(txt) + '</pre><button class="m-copy" data-a="copy" data-id="' + esc(it.id) + '">📋 複製' + (S.lang === 'en' ? '英文' : '中文') + '</button>'
-           : '<div class="m-miss">還沒有' + (S.lang === 'en' ? '英文' : '中文') + '版' + (other ? '（可切換到另一個語言）' : '') + '</div>') + '</section>';
+    var en = S.lang === 'en', txt = en ? it.en : it.zh, other = en ? it.zh : it.en;
+    // 沒有標題時，用訊息第一行當作標題
+    var first = (txt || other || '').split('\n').filter(function (l) { return l.trim(); })[0] || '';
+    var title = (it.title || '').trim() || (first.length > 28 ? first.slice(0, 28) + '…' : first) || '（空白）';
+    var open = !!q || !!S.open[it.id];
+    return '<details class="m-card" data-id="' + esc(it.id) + '"' + (open ? ' open' : '') + '><summary><span class="m-t">' + esc(title) + '</span>' + (q ? '<em>' + esc(c.name) + '</em>' : '') + '<span class="m-arr"></span></summary>' +
+      (txt ? '<pre class="m-text">' + esc(txt) + '</pre><button class="m-copy" data-a="copy" data-id="' + esc(it.id) + '">📋 複製' + (en ? '英文' : '中文') + '</button>'
+           : '<div class="m-miss">還沒有' + (en ? '英文' : '中文') + '版' + (other ? '（可切換到另一個語言）' : '') + '</div>') + '</details>';
   }
   function editCard(it) {
     return '<section class="m-card edit" data-id="' + esc(it.id) + '"><div class="m-row"><input data-a="f" data-k="title" placeholder="標題" value="' + esc(it.title) + '">' +
@@ -124,6 +128,8 @@
   }
 
   root.addEventListener('click', function (e) {
+    var sm = e.target.closest('details.m-card > summary');
+    if (sm) { e.preventDefault(); var d = sm.parentNode, id = d.dataset.id; d.open = !d.open; if (d.open) S.open[id] = 1; else delete S.open[id]; return; }
     var b = e.target.closest('button[data-a]'); if (!b) return;
     var a = b.dataset.a;
     if (a === 'lang') { S.lang = b.dataset.v; try { localStorage.setItem('cbi_msg_lang', S.lang); } catch (x) {} render(); }
