@@ -34,6 +34,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
 #v-msg .m-cats button.on{background:#2563eb;color:#fff}
 #v-msg .m-cats button.add{background:#fff;border:1px dashed #94a3b8}
 #v-msg .m-card{background:rgba(255,255,255,.95);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+#v-msg details.m-card{padding:0}
+#v-msg details.m-card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px;font-weight:800;font-size:15px}
+#v-msg details.m-card>summary::-webkit-details-marker{display:none}
+#v-msg details.m-card>summary .m-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-msg details.m-card>summary em{font-style:normal;font-size:12px;font-weight:700;background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:999px}
+#v-msg .m-arr::after{content:'▾';color:#64748b}
+#v-msg details.m-card[open] .m-arr::after{content:'▴'}
+#v-msg details.m-card[open]>summary{padding-bottom:8px}
+#v-msg details.m-card>.m-text,#v-msg details.m-card>.m-copy,#v-msg details.m-card>.m-miss{margin-left:14px;margin-right:14px;width:auto}
+#v-msg details.m-card>.m-copy{width:calc(100% - 28px);margin-bottom:14px}
+#v-msg details.m-card>.m-miss{padding-bottom:12px}
 #v-msg .m-title{font-weight:800;font-size:15px;margin-bottom:8px;display:flex;gap:8px;align-items:center}
 #v-msg .m-title em{font-style:normal;font-size:12px;font-weight:700;background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:999px}
 #v-msg .m-text{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;line-height:1.65;margin:0 0 10px;background:#f1f5f9;border-radius:10px;padding:10px 12px;-webkit-user-select:text;user-select:text}
