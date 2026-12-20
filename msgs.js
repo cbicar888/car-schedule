@@ -47,14 +47,14 @@
     if (S.edit) h += '<div class="m-note">編輯模式：改完請按右下「💾 儲存」，全部同事都會看到。' + (S.dirty ? ' <b>（有未儲存的變更）</b>' : '') + '</div>';
     var q = S.q.trim().toLowerCase();
     if (!q) {
-      h += '<div class="m-cats">' + cats().map(function (c) { return '<button data-a="cat" data-id="' + esc(c.id) + '" class="' + (c.id === S.cat ? 'on' : '') + '">' + esc(c.name) + ' <i>' + c.items.length + '</i></button>'; }).join('') +
+      h += '<div class="m-cats">' + cats().map(function (c) { return '<button data-a="cat" data-id="' + esc(c.id) + '"' + (S.edit ? ' draggable="true"' : '') + ' class="' + (c.id === S.cat ? 'on' : '') + '">' + esc(c.name) + ' <i>' + c.items.length + '</i></button>'; }).join('') +
         (S.edit ? '<button data-a="addcat" class="add">＋ 分類</button>' : '') + '</div>';
     }
     var list = [];
     if (q) cats().forEach(function (c) { c.items.forEach(function (it) { if ((it.title + it.zh + it.en).toLowerCase().indexOf(q) >= 0) list.push({ c: c, it: it }); }); });
     else { var c0 = curCat(); if (c0) c0.items.forEach(function (it) { list.push({ c: c0, it: it }); }); }
     if (S.edit && !q && curCat()) {
-      h += '<div class="m-catbar"><input data-a="catname" value="' + esc(curCat().name) + '"><button data-a="delcat" class="danger">刪除分類</button></div>';
+      h += '<div class="m-catbar"><input data-a="catname" value="' + esc(curCat().name) + '"><button data-a="catleft" title="分類往前移">◀</button><button data-a="catright" title="分類往後移">▶</button><button data-a="delcat" class="danger">刪除分類</button></div>';
     }
     h += list.map(function (e) { return S.edit ? editCard(e.it) : card(e.c, e.it, q); }).join('');
     if (!list.length) h += '<div class="m-empty">' + (q ? '找不到符合的訊息' : '這個分類還沒有訊息') + '</div>';
@@ -72,6 +72,7 @@
   function editCard(it) {
     return '<section class="m-card edit" data-id="' + esc(it.id) + '"><div class="m-row"><input data-a="f" data-k="title" placeholder="標題" value="' + esc(it.title) + '">' +
       '<button data-a="up" title="上移">↑</button><button data-a="down" title="下移">↓</button><button data-a="delitem" class="danger">刪除</button></div>' +
+      '<label>分類（可改選來移動）</label><select data-a="mv">' + cats().map(function (c) { var f = findItem(it.id); return '<option value="' + esc(c.id) + '"' + (f && f.c === c ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
       '<label>中文</label><textarea data-a="f" data-k="zh" rows="5">' + esc(it.zh) + '</textarea>' +
       '<label>English</label><textarea data-a="f" data-k="en" rows="5">' + esc(it.en) + '</textarea></section>';
   }
@@ -109,16 +110,32 @@
     else if (a === 'save') save();
     else if (a === 'addcat') { var n = prompt('分類名稱'); if (n && n.trim()) { var c = { id: uid(), name: n.trim(), items: [] }; cats().push(c); S.cat = c.id; S.dirty = true; render(); } }
     else if (a === 'delcat') { var cc = curCat(); if (cc && confirm('刪除「' + cc.name + '」和裡面 ' + cc.items.length + ' 則訊息？')) { S.data.cats = cats().filter(function (x) { return x !== cc; }); S.dirty = true; render(); } }
+    else if (a === 'catleft' || a === 'catright') { var ci = cats().indexOf(curCat()), cj = ci + (a === 'catleft' ? -1 : 1); if (ci >= 0 && cj >= 0 && cj < cats().length) { var ct = cats()[cj]; cats()[cj] = cats()[ci]; cats()[ci] = ct; S.dirty = true; render(); } }
     else if (a === 'additem') { var c2 = curCat(); if (c2) { c2.items.push({ id: uid(), title: '', zh: '', en: '' }); S.dirty = true; render(); } }
     else if (a === 'delitem') { var id = b.closest('.m-card').dataset.id, f2 = findItem(id); if (f2 && confirm('刪除「' + (f2.it.title || '未命名') + '」？')) { f2.c.items.splice(f2.i, 1); S.dirty = true; render(); } }
     else if (a === 'up' || a === 'down') { var f3 = findItem(b.closest('.m-card').dataset.id), j = f3.i + (a === 'up' ? -1 : 1); if (f3 && j >= 0 && j < f3.c.items.length) { var t = f3.c.items[j]; f3.c.items[j] = f3.it; f3.c.items[f3.i] = t; S.dirty = true; render(); } }
   });
-  root.addEventListener('input', function (e) {
-    var el = e.target, a = el.dataset.a;
+  root.addEventListener('change', function (e) { if (e.target.dataset.a === 'mv') handle(e.target); });
+  root.addEventListener('input', function (e) { handle(e.target); });
+  function handle(el) {
+    var a = el.dataset.a;
     if (a === 'q') { S.q = el.value; var pos = el.selectionStart; render(); var n = root.querySelector('.m-search'); n.focus(); n.setSelectionRange(pos, pos); }
     else if (a === 'f') { var f = findItem(el.closest('.m-card').dataset.id); if (f) { f.it[el.dataset.k] = el.value; if (!S.dirty) { S.dirty = true; var n2 = root.querySelector('.m-note'); if (n2 && n2.innerHTML.indexOf('未儲存') < 0) n2.innerHTML += ' <b>（有未儲存的變更）</b>'; } } }
+    else if (a === 'mv') { var f4 = findItem(el.closest('.m-card').dataset.id), dst = cats().filter(function (c) { return c.id === el.value; })[0]; if (f4 && dst && dst !== f4.c) { f4.c.items.splice(f4.i, 1); dst.items.push(f4.it); S.dirty = true; render(); } }
     else if (a === 'catname') { var c = curCat(); if (c) { c.name = el.value; S.dirty = true; } }
+  }
+  // 電腦版：編輯模式下可直接拖曳分類標籤調整順序
+  var dragId = '';
+  root.addEventListener('dragstart', function (e) { var b = e.target.closest('.m-cats button[data-id]'); if (b) { dragId = b.dataset.id; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (x) {} } });
+  root.addEventListener('dragover', function (e) { if (dragId && e.target.closest('.m-cats button[data-id]')) e.preventDefault(); });
+  root.addEventListener('drop', function (e) {
+    var t = e.target.closest('.m-cats button[data-id]'); if (!dragId || !t || t.dataset.id === dragId) return;
+    e.preventDefault();
+    var from = cats().filter(function (c) { return c.id === dragId; })[0], to = cats().filter(function (c) { return c.id === t.dataset.id; })[0];
+    cats().splice(cats().indexOf(from), 1); cats().splice(cats().indexOf(to), 0, from);
+    dragId = ''; S.dirty = true; render();
   });
+  root.addEventListener('dragend', function () { dragId = ''; });
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   var started = false;
