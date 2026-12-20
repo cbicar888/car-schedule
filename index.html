@@ -20,6 +20,41 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
 .view[hidden]{display:none!important}
 #v-quote{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
 @media (max-width:600px){#v-quote{padding:10px 10px calc(96px + env(safe-area-inset-bottom))}}
+#v-ride{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
+#v-ride .r-head h2{margin:0 0 12px;font-size:20px}
+#v-ride textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font:inherit;font-size:15px;line-height:1.5;background:rgba(255,255,255,.95);resize:vertical;box-sizing:border-box}
+#v-ride .r-tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+#v-ride .r-tools button{border:0;background:#e2e8f0;color:#334155;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#v-ride .r-empty{text-align:center;color:#94a3b8;padding:28px 0;font-size:14px}
+#v-ride .r-sum,#v-ride .r-car{background:rgba(255,255,255,.95);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+#v-ride .r-seg{display:inline-flex;background:#e2e8f0;border-radius:999px;padding:3px;margin-bottom:10px}
+#v-ride .r-seg button{border:0;background:none;padding:7px 22px;border-radius:999px;font:inherit;font-size:14px;font-weight:800;color:#475569;cursor:pointer}
+#v-ride .r-seg button.on{background:#2563eb;color:#fff}
+#v-ride .r-dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px}
+#v-ride .r-dl dt{font-size:12px;color:#64748b;font-weight:700}
+#v-ride .r-dl dd{margin:2px 0 0;font-size:14px;font-weight:700;word-break:break-word}
+#v-ride .r-dl dd.miss{color:#d97706}
+#v-ride .r-warn,#v-ride .r-alert,#v-ride .r-info{border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.55}
+#v-ride .r-warn{background:#fee2e2;color:#991b1b}
+#v-ride .r-warn button{margin-left:8px;border:0;background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-weight:700;cursor:pointer}
+#v-ride .r-alert{background:#fef3c7;color:#92400e;font-weight:700}
+#v-ride .r-alert .r-sub{font-weight:500;margin-top:4px}
+#v-ride .r-info{background:#eff6ff;color:#1d4ed8}
+#v-ride .r-opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:rgba(255,255,255,.95);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+#v-ride .r-chk,#v-ride .r-num{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+#v-ride .r-num input{width:64px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:15px}
+#v-ride .r-cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+#v-ride .r-car{margin:0}
+#v-ride .r-car.rec{outline:2px solid #f59e0b}
+#v-ride .r-ct{font-weight:800;font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+#v-ride .r-ct em{font-style:normal;font-size:12px;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px}
+#v-ride ul{list-style:none;margin:0 0 8px;padding:0}
+#v-ride li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:14px}
+#v-ride .r-tot{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:15px;margin-bottom:10px}
+#v-ride .r-tot b{font-size:24px;color:#2563eb}
+#v-ride .r-copy{width:100%;border:0;border-radius:10px;padding:11px;font:inherit;font-size:15px;font-weight:700;background:#2563eb;color:#fff;cursor:pointer}
+#v-ride .r-copy.done,#v-ride .r-tools button.done{background:#16a34a;color:#fff}
+@media (min-width:1024px){#v-ride{padding:20px 20px 32px}}
 #v-msg{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:820px;margin:0 auto}
 #v-msg .m-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 #v-msg h2{margin:0;font-size:20px;margin-right:auto}
@@ -672,6 +707,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
   <button type="button" data-view="quote"><span>💲</span>租車報價</button>
   <button type="button" data-view="daily"><span>📋</span>每日調度</button>
   <button type="button" data-view="cal"><span>📅</span>月曆總覽</button>
+  <button type="button" data-view="ride"><span>🚐</span>接送機</button>
   <button type="button" data-view="msg"><span>💬</span>罐頭訊息</button>
 </nav>
 
@@ -792,14 +828,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
 
 </section>
 
+<section class="view" id="v-ride" hidden><div id="rideRoot"></div></section>
+
 <section class="view" id="v-msg" hidden><div id="msgRoot"></div></section>
 
 <script>
 /* 分頁切換：#quote / #daily / #cal；記住上次使用的分頁；調度看板第一次開啟時才載入資料 */
 (function () {
-  var views = { quote: document.getElementById('v-quote'), dispatch: document.getElementById('v-dispatch'), msg: document.getElementById('v-msg') };
+  var views = { quote: document.getElementById('v-quote'), dispatch: document.getElementById('v-dispatch'), msg: document.getElementById('v-msg'), ride: document.getElementById('v-ride') };
   var btns = [].slice.call(document.querySelectorAll('#gnav button'));
-  function normal(v) { return v === 'quote' || v === 'daily' || v === 'cal' || v === 'msg' ? v : ''; }
+  function normal(v) { return v === 'quote' || v === 'daily' || v === 'cal' || v === 'msg' || v === 'ride' ? v : ''; }
   function initial() {
     var h = normal(location.hash.slice(1));
     if (h) return h;
@@ -808,10 +846,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
   }
   function show(v, fromHash) {
     views.quote.hidden = v !== 'quote';
-    views.dispatch.hidden = v === 'quote' || v === 'msg';
+    views.dispatch.hidden = v === 'quote' || v === 'msg' || v === 'ride';
+    views.ride.hidden = v !== 'ride';
     views.msg.hidden = v !== 'msg';
     btns.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
-    if (v === 'msg') { if (window.CBI_msg) window.CBI_msg.show(); }
+    if (v === 'ride') { if (window.CBI_ride) window.CBI_ride.show(); }
+    else if (v === 'msg') { if (window.CBI_msg) window.CBI_msg.show(); }
     else if (v !== 'quote' && window.CBI_dispatch) window.CBI_dispatch.show(v);
     try { localStorage.setItem('cbi_view', v); } catch (e) {}
     if (!fromHash && location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
@@ -822,6 +862,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang TC
   window.CBI_boot = function () { show(initial()); };
 })();
 </script>
-<script>document.write('<script src="quote.js?v=' + Date.now() + '"><\/script><script src="dispatch.js?v=' + Date.now() + '"><\/script><script src="msgs.js?v=' + Date.now() + '"><\/script><script>CBI_boot()<\/script>');</script>
+<script>document.write('<script src="quote.js?v=' + Date.now() + '"><\/script><script src="dispatch.js?v=' + Date.now() + '"><\/script><script src="ride.js?v=' + Date.now() + '"><\/script><script src="msgs.js?v=' + Date.now() + '"><\/script><script>CBI_boot()<\/script>');</script>
 </body>
 </html>
