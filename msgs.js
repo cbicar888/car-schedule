@@ -17,6 +17,8 @@
     ] },
     { id: 'c3', name: '其他', items: [] }
   ] };
+  var ALL = '__all';
+  var total = function () { return S.data.cats.reduce(function (n, c) { return n + c.items.length; }, 0); };
   var S = { open: {}, data: null, lang: 'zh', cat: '', q: '', edit: false, pwd: '', dirty: false, status: '' };
   try { var l = localStorage.getItem('cbi_msg_lang'); if (l === 'en' || l === 'zh') S.lang = l; } catch (e) {}
 
@@ -39,7 +41,7 @@
 
   function render() {
     if (!S.data) return;
-    if (!S.cat || !cats().some(function (c) { return c.id === S.cat; })) S.cat = cats().length ? cats()[0].id : '';
+    if (S.cat !== ALL && (!S.cat || !cats().some(function (c) { return c.id === S.cat; }))) S.cat = ALL;
     var h = '<div class="m-head"><h2>💬 罐頭訊息</h2>' +
       '<div class="m-seg" role="tablist"><button data-a="lang" data-v="zh" class="' + (S.lang === 'zh' ? 'on' : '') + '">中文</button><button data-a="lang" data-v="en" class="' + (S.lang === 'en' ? 'on' : '') + '">English</button></div>' +
       '<button class="m-edit" data-a="edit">' + (S.edit ? '✖ 結束編輯' : '✏️ 編輯') + '</button></div>';
@@ -47,29 +49,30 @@
     if (S.edit) h += '<div class="m-note">編輯模式：改完請按右下「💾 儲存」，全部同事都會看到。' + (S.dirty ? ' <b>（有未儲存的變更）</b>' : '') + '</div>';
     var q = S.q.trim().toLowerCase();
     if (!q) {
-      h += '<div class="m-cats">' + cats().map(function (c) { return '<button data-a="cat" data-id="' + esc(c.id) + '"' + (S.edit ? ' draggable="true"' : '') + ' class="' + (c.id === S.cat ? 'on' : '') + '">' + esc(c.name) + ' <i>' + c.items.length + '</i></button>'; }).join('') +
+      h += '<div class="m-cats"><button data-a="cat" data-id="' + ALL + '" class="' + (S.cat === ALL ? 'on' : '') + '">全部 <i>' + total() + '</i></button>' + cats().map(function (c) { return '<button data-a="cat" data-id="' + esc(c.id) + '"' + (S.edit ? ' draggable="true"' : '') + ' class="' + (c.id === S.cat ? 'on' : '') + '">' + esc(c.name) + ' <i>' + c.items.length + '</i></button>'; }).join('') +
         (S.edit ? '<button data-a="addcat" class="add">＋ 分類</button>' : '') + '</div>';
     }
     var list = [];
     if (q) cats().forEach(function (c) { c.items.forEach(function (it) { if ((it.title + it.zh + it.en).toLowerCase().indexOf(q) >= 0) list.push({ c: c, it: it }); }); });
+    else if (S.cat === ALL) cats().forEach(function (c) { c.items.forEach(function (it) { list.push({ c: c, it: it }); }); });
     else { var c0 = curCat(); if (c0) c0.items.forEach(function (it) { list.push({ c: c0, it: it }); }); }
-    if (S.edit && !q && curCat()) {
+    if (S.edit && !q && S.cat !== ALL && curCat()) {
       h += '<div class="m-catbar"><input data-a="catname" value="' + esc(curCat().name) + '"><button data-a="catleft" title="分類往前移">◀</button><button data-a="catright" title="分類往後移">▶</button><button data-a="delcat" class="danger">刪除分類</button></div>';
     }
-    h += list.map(function (e) { return S.edit ? editCard(e.it) : card(e.c, e.it, q); }).join('');
+    h += list.map(function (e) { return S.edit ? editCard(e.it) : card(e.c, e.it, q, S.cat === ALL); }).join('');
     if (!list.length) h += '<div class="m-empty">' + (q ? '找不到符合的訊息' : '這個分類還沒有訊息') + '</div>';
     if (S.edit && !q) h += '<button class="m-add" data-a="additem">＋ 新增訊息</button>';
     if (S.edit) h += '<div class="m-savebar"><button data-a="save" class="m-save">💾 儲存</button></div>';
     if (S.status) h += '<div class="m-foot">' + esc(S.status) + '</div>';
     root.innerHTML = h;
   }
-  function card(c, it, q) {
+  function card(c, it, q, showCat) {
     var en = S.lang === 'en', txt = en ? it.en : it.zh, other = en ? it.zh : it.en;
     // 沒有標題時，用訊息第一行當作標題
     var first = (txt || other || '').split('\n').filter(function (l) { return l.trim(); })[0] || '';
     var title = (it.title || '').trim() || (first.length > 28 ? first.slice(0, 28) + '…' : first) || '（空白）';
     var open = !!q || !!S.open[it.id];
-    return '<details class="m-card" data-id="' + esc(it.id) + '"' + (open ? ' open' : '') + '><summary><span class="m-t">' + esc(title) + '</span>' + (q ? '<em>' + esc(c.name) + '</em>' : '') + '<span class="m-arr"></span></summary>' +
+    return '<details class="m-card" data-id="' + esc(it.id) + '"' + (open ? ' open' : '') + '><summary><span class="m-t">' + esc(title) + '</span>' + ((q || showCat) ? '<em>' + esc(c.name) + '</em>' : '') + '<span class="m-arr"></span></summary>' +
       (txt ? '<pre class="m-text">' + esc(txt) + '</pre><button class="m-copy" data-a="copy" data-id="' + esc(it.id) + '">📋 複製' + (en ? '英文' : '中文') + '</button>'
            : '<div class="m-miss">還沒有' + (en ? '英文' : '中文') + '版' + (other ? '（可切換到另一個語言）' : '') + '</div>') + '</details>';
   }
@@ -140,7 +143,7 @@
     else if (a === 'addcat') { var n = prompt('分類名稱'); if (n && n.trim()) { var c = { id: uid(), name: n.trim(), items: [] }; cats().push(c); S.cat = c.id; S.dirty = true; render(); } }
     else if (a === 'delcat') { var cc = curCat(); if (cc && confirm('刪除「' + cc.name + '」和裡面 ' + cc.items.length + ' 則訊息？')) { S.data.cats = cats().filter(function (x) { return x !== cc; }); S.dirty = true; render(); } }
     else if (a === 'catleft' || a === 'catright') { var ci = cats().indexOf(curCat()), cj = ci + (a === 'catleft' ? -1 : 1); if (ci >= 0 && cj >= 0 && cj < cats().length) { var ct = cats()[cj]; cats()[cj] = cats()[ci]; cats()[ci] = ct; S.dirty = true; render(); } }
-    else if (a === 'additem') { var c2 = curCat(); if (c2) { c2.items.push({ id: uid(), title: '', zh: '', en: '' }); S.dirty = true; render(); } }
+    else if (a === 'additem') { var c2 = S.cat === ALL ? cats()[0] : curCat(); if (c2) { c2.items.push({ id: uid(), title: '', zh: '', en: '' }); S.dirty = true; render(); } }
     else if (a === 'delitem') { var id = b.closest('.m-card').dataset.id, f2 = findItem(id); if (f2 && confirm('刪除「' + (f2.it.title || '未命名') + '」？')) { f2.c.items.splice(f2.i, 1); S.dirty = true; render(); } }
     else if (a === 'up' || a === 'down') { var f3 = findItem(b.closest('.m-card').dataset.id), j = f3.i + (a === 'up' ? -1 : 1); if (f3 && j >= 0 && j < f3.c.items.length) { var t = f3.c.items[j]; f3.c.items[j] = f3.it; f3.c.items[f3.i] = t; S.dirty = true; render(); } }
   });
