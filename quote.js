@@ -252,12 +252,13 @@ function toggleAdmin() {
   if (isAdmin) return exitAdmin();
   let dlg = document.createElement("dialog");
   dlg.innerHTML = `<form><div style="font-weight:800;margin-bottom:10px">🔒 管理密碼</div>
-    <input type="password" id="ad_pwd" autocomplete="current-password" required>
+    <div style="position:relative"><input type="password" id="ad_pwd" autocomplete="current-password" required style="width:100%;padding-right:44px"><button type="button" id="ad_eye" aria-label="顯示或隱藏密碼" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer;padding:6px 8px">👁️</button></div>
     <div id="ad_err" style="color:#b91c1c;font-size:13px;min-height:20px;margin:6px 0"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn btn-gray">取消</button><button class="btn">進入</button></div></form>`;
   document.getElementById('v-quote').appendChild(dlg);
   dlg.addEventListener("close", () => dlg.remove());
   dlg.querySelector(".btn-gray").onclick = () => dlg.close();
+  dlg.querySelector("#ad_eye").onclick = e => { let i = dlg.querySelector("#ad_pwd"), show = i.type === "password"; i.type = show ? "text" : "password"; e.currentTarget.textContent = show ? "🙈" : "👁️"; i.focus(); };
   dlg.querySelector("form").onsubmit = async ev => {
     ev.preventDefault();
     let pwd = ad_pwd.value.trim(), ok = dlg.querySelector("form .btn:last-child");
