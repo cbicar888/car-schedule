@@ -86,11 +86,34 @@
 
   function enterEdit() {
     if (S.edit) { if (S.dirty && !confirm('有未儲存的變更，確定要離開編輯？')) return; S.edit = false; S.dirty = false; S.pwd = ''; load(); return; }
-    var p = prompt('請輸入管理密碼');
-    if (!p) return;
-    fetch(GAS, { method: 'POST', body: JSON.stringify({ action: 'checkPwd', pwd: p }) }).then(function (r) { return r.json(); }).then(function (r) {
-      if (r && r.ok) { S.pwd = p; S.edit = true; render(); } else alert(r && r.msg ? r.msg : '密碼錯誤');
-    }).catch(function () { alert('連線失敗，請檢查網路'); });
+    askPwd(function (p, done) {
+      fetch(GAS, { method: 'POST', body: JSON.stringify({ action: 'checkPwd', pwd: p }) }).then(function (r) { return r.json(); }).then(function (r) {
+        if (r && r.ok) { S.pwd = p; S.edit = true; done(''); render(); } else done(r && r.msg ? r.msg : '密碼錯誤');
+      }).catch(function () { done('連線失敗，請檢查網路'); });
+    });
+  }
+  // 密碼視窗：預設以 ●●● 隱藏，右側 👁️ 可切換顯示
+  function askPwd(submit) {
+    var dlg = document.createElement('dialog');
+    dlg.style.cssText = 'border:0;border-radius:16px;padding:18px;width:min(92vw,340px);box-shadow:0 10px 40px rgba(0,0,0,.3)';
+    dlg.innerHTML = '<form method="dialog" style="margin:0"><div style="font-weight:800;margin-bottom:10px">🔒 管理密碼</div>' +
+      '<div style="position:relative"><input type="password" autocomplete="current-password" required style="width:100%;padding:10px 44px 10px 12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:16px;box-sizing:border-box">' +
+      '<button type="button" class="eye" aria-label="顯示或隱藏密碼" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer;padding:6px 8px">👁️</button></div>' +
+      '<div class="err" style="color:#b91c1c;font-size:13px;min-height:20px;margin:6px 0"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="cancel" style="border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;background:#e2e8f0;cursor:pointer">取消</button>' +
+      '<button class="ok" style="border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700;background:#2563eb;color:#fff;cursor:pointer">進入</button></div></form>';
+    root.appendChild(dlg);
+    var inp = dlg.querySelector('input'), err = dlg.querySelector('.err'), ok = dlg.querySelector('.ok');
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    dlg.querySelector('.cancel').onclick = function () { dlg.close(); };
+    dlg.querySelector('.eye').onclick = function (e) { var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; e.currentTarget.textContent = show ? '🙈' : '👁️'; inp.focus(); };
+    dlg.querySelector('form').onsubmit = function (e) {
+      e.preventDefault();
+      var p = inp.value.trim(); if (!p) return;
+      ok.disabled = true; err.textContent = '驗證中…';
+      submit(p, function (msg) { if (msg) { err.textContent = msg; ok.disabled = false; } else dlg.close(); });
+    };
+    dlg.showModal(); inp.focus();
   }
   function save() {
     var d = clone(S.data);
