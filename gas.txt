@@ -44,6 +44,7 @@ function busyList_(cal, from, to) {
 
 function doGet(e) {
   const q = (e && e.parameter) || {};
+  if (q.action === 'getMsgs') return json_(loadMsgs_());
   if (q.action === 'getPrice') return json_(JSON.parse(PropertiesService.getScriptProperties().getProperty('PRICE_DATA') || '{}'));
   if (q.action !== 'busy' && !pinOk_(q.pin)) return json_({ error: 'AUTH' });
   const cal = CalendarApp.getCalendarById('cbicar888@gmail.com');
@@ -158,12 +159,18 @@ function doPost(e) {
     lock.waitLock(20000);
     const props = PropertiesService.getScriptProperties(), data = JSON.parse(e.postData.contents);
 
-    if (data.action === 'checkPwd' || data.action === 'savePrice') {
+    if (data.action === 'checkPwd' || data.action === 'savePrice' || data.action === 'saveMsgs') {
       const pwd = props.getProperty('ADMIN_PWD');
       if (!pwd) return json_({ ok: false, msg: '尚未在 Apps Script 指令碼屬性設定 ADMIN_PWD' });
       if (data.pwd !== pwd) return json_({ ok: false, msg: '管理密碼錯誤！' });
       if (data.action === 'checkPwd') return json_({ ok: true, verified: true });
       if (!data.priceData || !Array.isArray(data.priceData.cars) || !data.priceData.cars.length) return json_({ ok: false, msg: '價格資料格式錯誤，未儲存' });
+      if (data.action === 'saveMsgs') {
+        const m = data.msgData;
+        if (!m || !Array.isArray(m.cats) || !m.cats.every(c => c && Array.isArray(c.items))) return json_({ ok: false, msg: '罐頭訊息資料格式錯誤，未儲存' });
+        saveMsgs_(props, JSON.stringify(m));
+        return json_({ ok: true, saved: 'msgs' });
+      }
       props.setProperty('PRICE_DATA', JSON.stringify(data.priceData));
       return json_({ ok: true, saved: 'price' });
     }
@@ -189,4 +196,19 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+// 罐頭訊息：每個指令碼屬性上限約 9KB，所以切成多段存放（MSG_N 為段數，MSG_0、MSG_1…為內容）
+function loadMsgs_() {
+  const props = PropertiesService.getScriptProperties(), n = parseInt(props.getProperty('MSG_N') || '0', 10);
+  let t = '';
+  for (let i = 0; i < n; i++) t += props.getProperty('MSG_' + i) || '';
+  try { return t ? JSON.parse(t) : {}; } catch (e) { return {}; }
+}
+function saveMsgs_(props, text) {
+  const size = 8000, n = Math.ceil(text.length / size), old = parseInt(props.getProperty('MSG_N') || '0', 10), kv = { MSG_N: String(n) };
+  for (let i = 0; i < n; i++) kv['MSG_' + i] = text.slice(i * size, (i + 1) * size);
+  props.setProperties(kv);
+  for (let i = n; i < old; i++) props.deleteProperty('MSG_' + i);
 }
