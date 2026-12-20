@@ -63,18 +63,35 @@
     t.other = t.addr != null ? t.addr : (t.dir === 'pick' ? t.to : t.dir === 'drop' ? t.from : (t.from || '') + ' ' + (t.to || ''));
     return t;
   }
+  // 行李文字：「30x1, 28x2, 26x1, 登機箱x1 (無胖胖箱)」「2件28吋」「28吋×2」「胖胖箱1」都認；「無胖胖箱」不算
+  function parseLugText(str) {
+    var L = { large: 0, mid: 0, small: 0, fat: 0, bag: 0, petbag: 0, petcart: 0 }, tx = String(str || '');
+    tx = tx.replace(/(?:無|沒有|没有|不含|不用)\s*(?:胖胖箱|手提|行李|登機箱|行李袋|背包)[^\s,，、;；)）]{0,3}/g, ' ');
+    function size(sz, n) { sz = parseInt(sz, 10); L[sz >= 28 ? 'large' : sz >= 22 ? 'mid' : 'small'] += n; }
+    tx = tx.replace(/(\d{2})\s*(?:吋|寸|")?\s*[xX×*]\s*(\d+)/g, function (a, z, n) { size(z, parseInt(n, 10)); return ' '; });
+    tx = tx.replace(/(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个|只|顆|箱)?\s*(\d{2})\s*吋/g, function (a, n, z) { size(z, num(n) || 1); return ' '; });
+    tx = tx.replace(/(\d{2})\s*吋/g, function (a, z) { size(z, 1); return ' '; });
+    tx = tx.replace(/(?:登機箱|登機行李|carry[- ]?on)\s*[xX×*]?\s*(\d+)?/ig, function (a, n) { L.small += n ? parseInt(n, 10) : 1; return ' '; });
+    tx = tx.replace(/胖胖箱\s*[xX×*]?\s*(\d+)?/g, function (a, n) { L.fat += n ? parseInt(n, 10) : 1; return ' '; });
+    var bm = tx.match(/(?:手提行李?袋?|行李袋|背包|側背包)\s*[xX×*]\s*(\d+)/) || tx.match(/(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个)?\s*(?:手提|行李袋|背包|側背包)/);
+    if (bm) L.bag += num(bm[1]) || 1; else if (/手提|行李袋|背包/.test(tx)) L.bag += 1;
+    if (!L.large && !L.mid && !L.small && !L.fat) { var g = tx.match(/(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个|只|顆)?\s*(?:大)?行李(?!袋)/); if (g) L.large += num(g[1]) || 0; }
+    return L;
+  }
   // 表單格式（欄位：內容）
   function parseForm(kv) {
     function get(re) { for (var i = 0; i < kv.length; i++) if (re.test(kv[i][0])) return kv[i][1]; return ''; }
-    var t = { date: parseDate(get(/日期/)) || get(/日期/), timeRaw: get(/搭車時間|上車時間|^時間/), from: get(/上車(地址|地點)/), to: get(/下車(地址|地點)/), flight: get(/航班/) };
+    function getNE(re) { for (var i = 0; i < kv.length; i++) if (re.test(kv[i][0]) && kv[i][1]) return kv[i][1]; return ''; }
+    var t = { date: parseDate(getNE(/日期/)) || getNE(/日期/), timeRaw: getNE(/搭車時間|上車時間|接送時間|用車時間|出發時間|^時間|時間/), from: get(/上車(地址|地點)/), to: get(/下車(地址|地點)/), flight: get(/航班/) };
     t.time = parseTime(t.timeRaw, true);
-    var total = num(get(/乘車人數|人數/)), adult = num(get(/^大人/)), kid = num(get(/^小孩|^兒童(?!安全)/));
+    var total = num(getNE(/乘車人數|乘客|人數/)), adult = num(get(/^大人/)), kid = num(get(/^小孩|^兒童(?!安全)/));
     t.adult = adult; t.kid = kid;
     t.people = total != null && total > 0 ? total : ((adult || 0) + (kid || 0)) || null;
     var seatRaw = get(/安全座椅|增高墊/); t.seatRaw = seatRaw;
     var sn = num(seatRaw); t.seats = sn != null ? sn : (seatRaw ? 1 : 0); t.seatGuess = sn == null && !!seatRaw;
     t.lug = { large: num(get(/28吋|大型行李/)), mid: num(get(/22|中型行李/)), small: num(get(/20吋|小型行李/)), fat: num(get(/胖胖/)), bag: num(get(/手提/)), petbag: num(get(/寵物外出|寵物行李袋/)), petcart: num(get(/寵物推車|運輸籠/)) };
     Object.keys(t.lug).forEach(function (k) { t.lug[k] = t.lug[k] || 0; });
+    if (!Object.keys(t.lug).some(function (k) { return t.lug[k] > 0; })) { var lv = getNE(/行李/); if (lv) t.lug = parseLugText(lv); }
     return finishTrip(t);
   }
   // 自由格式：像「送機 116/1/9(六) AM04:15 新北市板橋區…，接2大人+2件28吋行李 ->第一航廈 虎航IT236」
@@ -91,24 +108,25 @@
     var ad1 = flat.match(/(\d+|[一二兩两三四五六七八九十]+)\s*(?:位)?\s*大人/), kd = flat.match(/(\d+|[一二兩两三四五六七八九十]+)\s*(?:位)?\s*(?:小孩|兒童|小朋友|嬰兒|幼兒)/), tot = flat.match(/(\d+|[一二兩两三四五六七八九十]+)\s*(?:位|人)(?!民)/);
     t.adult = ad1 ? num(ad1[1]) : null; t.kid = kd ? num(kd[1]) : null;
     t.people = (t.adult != null || t.kid != null) ? (t.adult || 0) + (t.kid || 0) : (tot ? num(tot[1]) : null);
-    // 行李：數量＋吋數（兩種寫法都認）；沒寫吋數的「N個行李」當大行李
-    t.lug = { large: 0, mid: 0, small: 0, fat: 0, bag: 0, petbag: 0, petcart: 0 };
-    var sized = 0, used = flat, m, re1 = /(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个|只|顆|箱)?\s*(\d{2})\s*吋/g, re2 = /(\d{2})\s*吋\s*(?:行李箱|行李|箱)?\s*[*xX×]\s*(\d+)/g;
-    function addSize(sz, n) { sz = parseInt(sz, 10); var key = sz >= 28 ? 'large' : sz >= 22 ? 'mid' : 'small'; t.lug[key] += n; sized++; }
-    while ((m = re1.exec(flat))) addSize(m[2], num(m[1]) || 1);
-    while ((m = re2.exec(flat))) addSize(m[1], parseInt(m[2], 10));
-    if (!sized) { var g = flat.match(/(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个|只|顆)?\s*(?:大)?行李(?!袋)/); if (g) t.lug.large += num(g[1]) || 0; }
-    var bg = flat.match(/(\d+|[一二兩两三四五六七八九十])\s*(?:件|個|个)?\s*(?:手提|行李袋|背包|側背包)/); if (bg) t.lug.bag += num(bg[1]) || 1;
-    var fat = flat.match(/胖胖箱\s*[*xX×]?\s*(\d+)?/); if (fat) t.lug.fat += fat[1] ? parseInt(fat[1], 10) : 1;
+    t.lug = parseLugText(flat);
     var st = flat.match(/(?:安全座椅|兒童座椅|汽座|增高墊)\s*[*xX×]?\s*(\d+)?/); t.seats = st ? (st[1] ? parseInt(st[1], 10) : 1) : 0; t.seatRaw = st ? st[0] : '';
     return finishTrip(t);
   }
   function parse(text) {
     var kv = [];
     text.split(/\r?\n/).forEach(function (ln) { var i = ln.search(/[：:]/); if (i < 0) return; kv.push([ln.slice(0, i).replace(/\s+/g, ''), ln.slice(i + 1).trim()]); });
-    var formKeys = kv.filter(function (x) { return /上車|下車|搭車|乘車人數|行李|安全座椅/.test(x[0]); }).length;
+    var isForm = function (g) { return g.filter(function (x) { return /上車|下車|搭車|搭乘|乘車|乘客|人數|行李|安全座椅|航班/.test(x[0]); }).length >= 3; };
+    // 客人常把接機、送機兩張表單一起貼：欄位名稱第二次出現，就當作下一張表單開始
+    var groups = [], cur = [], seen = {};
+    kv.forEach(function (x) {
+      var base = x[0].replace(/[（(].*$/, '');
+      if (seen[base] && /日期|姓名|上車|下車|航班|電話/.test(base)) { groups.push(cur); cur = []; seen = {}; }
+      seen[base] = 1; cur.push(x);
+    });
+    groups.push(cur);
+    var forms = groups.filter(isForm);
     var out = { mode: '', trips: [], found: 0 };
-    if (formKeys >= 3) { out.mode = 'form'; out.trips = [parseForm(kv)]; out.found = kv.length; return out; }
+    if (forms.length) { out.mode = 'form'; out.trips = forms.map(parseForm); out.found = kv.length; return out; }
     var blocks = text.split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (blocks.length < 2) { var parts = text.split(/\r?\n(?=\s*(?:送機|接機))/).map(function (x) { return x.trim(); }).filter(Boolean); if (parts.length > 1) blocks = parts; }
     blocks = blocks.filter(function (b) { return /送機|接機|[市縣區]/.test(b); });
